@@ -2082,7 +2082,7 @@
           const used=e.usedPct==null?"—":e.usedPct.toFixed(1)+"%";
           const remain=idx===0?"100%":e.needsCharge?"ต้องชาร์จ":Math.max(0,e.remainingPct||0).toFixed(1)+"%";
           return `
-            <article class="journey-day ${isOpen?"is-open":""} ${d.day===activeDay?"is-active":""}" style="--day-color:${d.color}">
+            <article class="journey-day ${isOpen?"is-open":""} ${d.day===activeDay?"is-active":""}" data-day="${d.day}" style="--day-color:${d.color}">
               <button class="journey-day-trigger" type="button" data-day="${d.day}" aria-expanded="${isOpen}">
                 <span class="journey-rail"><i class="journey-dot"></i><i class="journey-line"></i></span>
                 <span class="journey-day-main">
