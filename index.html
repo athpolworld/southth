@@ -1266,6 +1266,7 @@
       .hud-banner { max-width: 100%; }
       .map-status-toast { display: none; }
     }
+.map-pin-tools{position:absolute;right:14px;top:112px;z-index:8;display:flex;gap:7px;flex-direction:column}.map-pin-action{border:1px solid #00d4ff66;background:#101722;color:#fff;border-radius:9px;padding:9px 11px;font:600 11px Anuphan,sans-serif}.map-pin-action.primary{background:#00a9c9;color:#061117}.map-pin-panel{position:absolute;z-index:20;right:14px;top:158px;width:min(330px,calc(100% - 28px));max-height:70vh;overflow:auto;background:#111722;border:1px solid #ffffff2e;border-radius:14px;padding:14px;display:none}.map-pin-panel.open{display:block}.map-pin-panel label{display:block;margin:9px 0 4px;color:#aab4c4;font:600 10px Anuphan}.map-pin-panel input,.map-pin-panel select,.map-pin-panel textarea{width:100%;padding:9px;background:#090d14;color:white;border:1px solid #ffffff29;border-radius:8px}.pin-note{font:10px/1.5 Anuphan;color:#9ba7b8}.pin-row{display:flex;justify-content:space-between;padding:8px;border:1px solid #ffffff1a;border-radius:8px;font:11px Anuphan}.pin-row small{display:block;color:#8b93a4}.custom-map-pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#00c4e8;border:2px solid white;display:grid;place-items:center}.custom-map-pin span{transform:rotate(45deg);font:700 10px Inter;color:#04131a}.nav-puck img{width:27px;height:27px;object-fit:contain}@media(max-width:920px){.cockpit-shell{height:auto;max-height:none;min-height:100dvh;overflow:visible}.pit-topbar{position:sticky;top:0;z-index:30}.pit-workspace{display:flex;flex-direction:column-reverse}.map-pane{height:48vh;min-height:330px;position:sticky;top:48px;z-index:10}.telemetry-pane{overflow:visible}.mode-tabs{position:sticky;top:48px;z-index:25}.map-pin-tools{top:12px;right:10px}.map-pin-panel{top:58px;right:10px}}
   </style>
 </head>
 <body>
@@ -1275,18 +1276,11 @@
     <div class="brand-group">
       <span class="f1-badge">SB27</span>
       <span class="brand-title">SOUTHBOUND 27</span>
-      <span class="brand-sub">THE SLOW ROUTE · ATHPOL TRIP</span>
-      <div class="f1-lights" aria-hidden="true" title="F1 Pit-Wall Telemetry Active">
-        <span class="f1-light"></span>
-        <span class="f1-light"></span>
-        <span class="f1-light"></span>
-        <span class="f1-light"></span>
-        <span class="f1-light"></span>
-      </div>
+
     </div>
     <div class="pit-telemetry-pills">
       <div class="status-chip track-green"><span class="status-dot"></span>TRACK STATUS: GREEN</div>
-      <div class="status-chip">MG EV · ~460 KM/CHG</div>
+      <div class="status-chip">MG EV · EST. 460 KM/CHG</div>
       <div class="status-chip" id="liveClock">20 FEB – 01 MAR 2027</div>
     </div>
   </header>
@@ -1433,15 +1427,7 @@
           </div>
         </div>
 
-        <article class="pit-card">
-          <span class="tag-pill" style="background:rgba(0,212,255,0.14);color:var(--sector-cyan)">EXTERNAL MAP SEARCH</span>
-          <h3 class="thai">ค้นหาสถานีชาร์จ EV บนเส้นทางภาคใต้</h3>
-          <p class="thai">เปิด Google Maps เพื่อค้นหาสถานีชาร์จใกล้พื้นที่เดินทาง ข้อมูลภายนอกยังไม่ถือเป็นรายการที่ยืนยันแล้ว</p>
-          <div class="pit-card-actions">
-            <a class="mini-link accent" style="background:var(--sector-cyan);border-color:var(--sector-cyan)" href="https://www.google.com/maps/search/?api=1&query=EV+charging+stations+Southern+Thailand" target="_blank" rel="noopener">ค้นหาใน Google Maps</a>
-          </div>
-        </article>
-
+        <div class="ev-reserve-note thai">ระยะวางแผนเบื้องต้น: จากค่าประเมิน 460 กม./ชาร์จ ใช้กรอบไม่เกิน 80% หรือประมาณ 368 กม. ต่อรอบเต็ม เพื่อเผื่อแบตเตอรี่ 20% ทั้งนี้ต้องปรับตามรุ่นรถ สภาพถนน อากาศ และสถานีจริง · ยังไม่มีสถานีที่ยืนยันแล้ว</div>
         <div class="ev-spec-grid">
           <div class="ev-spec-cell">
             <span>01 · OPERATOR</span>
@@ -1512,6 +1498,14 @@
         </div>
       </div>
 
+      <div class="map-pin-tools"><button class="map-pin-action primary" id="addMapPinBtn" type="button">+ เพิ่ม Map Pin</button><button class="map-pin-action" id="quickUpdateBtn" type="button">Quick Update</button></div>
+      <section class="map-pin-panel" id="mapPinPanel"><h3>เพิ่มจุดบนแผนที่</h3><form id="mapPinForm">
+      <label>ชื่อสถานที่</label><input id="pinName" maxlength="90" required>
+      <label>ประเภท</label><select id="pinCategory"><option value="food">อาหาร</option><option value="attraction">สถานที่เที่ยว</option><option value="charging">ชาร์จ EV</option><option value="stay">ที่พัก</option><option value="other">อื่น ๆ</option></select>
+      <label>Latitude</label><input id="pinLat" type="number" step="any" min="-90" max="90" required>
+      <label>Longitude</label><input id="pinLng" type="number" step="any" min="-180" max="180" required>
+      <label>บันทึกเพิ่มเติม</label><textarea id="pinNote" maxlength="600"></textarea><button class="map-pin-action primary" type="submit">บันทึก Pin</button><button class="map-pin-action" id="pinCloseBtn" type="button">ปิด</button></form>
+      <p class="pin-note">แตะตำแหน่งบนแผนที่เพื่อเติมพิกัด · บันทึกในเบราว์เซอร์เครื่องนี้เท่านั้น ยังไม่ซิงก์ Cloud เพราะฐานข้อมูลกำหนดให้เจ้าของบัญชีเข้าสู่ระบบ</p><div id="mapPinList"></div></section>
       <!-- Bottom Floating Route Bar -->
       <div class="map-hud-bottom">
         <div class="route-pill-bar">
@@ -2108,7 +2102,7 @@
       puckEl.title = "MG EV · ตำแหน่งยานพาหนะ";
       puckRotatorEl = document.createElement("div");
       puckRotatorEl.className = "mg-emblem-rotator";
-      puckRotatorEl.innerHTML = `<div class="mg-oct-badge"><span class="mg-oct-text">MG</span></div>`;
+      puckRotatorEl.innerHTML = '<img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20122.88%20122.88%22%3E%3Cg%20fill%3D%22white%22%3E%3Cpath%20d%3D%22M88.53%2C0H34.91L0%2C34.91v53.2l34.63%2C34.77h53.34l34.91-34.91V34.63z%20M112.27%2C83.22l-29.04%2C29.04H39.66L10.61%2C83.36V39.66l29.04-28.9h44.13l28.49%2C28.63V83.22z%22%2F%3E%3Cpath%20d%3D%22M35.35%2C47.48l-7.4-15.08L16.92%2C42.73v37l10.61%2C10.75V54.46l9.22%2C20.53l10.47-27.37v57.39h11.73V17.59H46.52z%20M67.15%2C17.59v87.41h13.41l25.41-25.27V61.3H86.42v10.61h7.26c1.96-.28%202.09%2C1.96.7%2C3.63-1.4%2C1.68-15.5%2C15.5-15.5%2C15.5V31.56l16.48%2C17.17v4.19h10.61v-9.77L80.83%2C17.59z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="MG" width="27" height="27">';
       puckEl.appendChild(puckRotatorEl);
 
       puckMarker = new maplibregl.Marker({ element: puckEl })
@@ -2117,6 +2111,7 @@
 
       mapReady = true;
       updateCompassHUD(mapInstance.getBearing());
+      drawPinMarkers();
       scheduleMapResize();
       fitFullTrip();
       setStatus(usedFallbackRaster
@@ -2295,6 +2290,7 @@
 
         mapInstance.addControl(new maplibregl.NavigationControl({ showCompass: true }), "bottom-right");
 
+        mapInstance.on("click", e => {if(document.getElementById("mapPinPanel")?.classList.contains("open")){document.getElementById("pinLat").value=e.lngLat.lat.toFixed(6);document.getElementById("pinLng").value=e.lngLat.lng.toFixed(6);}});
         mapInstance.on("rotate", () => {
           if (simRafId === null && mapInstance) {
             try { updateCompassHUD(mapInstance.getBearing()); } catch (_) {}
@@ -2337,6 +2333,17 @@
     mountMap();
   }
 
+  const PIN_KEY="southbound27.mapPins.v1"; let pins=[]; let pinMarkers=[];
+  function loadPins(){try{const v=JSON.parse(localStorage.getItem(PIN_KEY)||"[]");pins=Array.isArray(v)?v:[];}catch(e){pins=[];}drawPinList();}
+  function drawPinList(){const box=document.getElementById("mapPinList");if(!box)return;box.textContent="";pins.forEach(p=>{const row=document.createElement("div");row.className="pin-row";const label=document.createElement("span");label.textContent=p.name+" · "+p.category;const del=document.createElement("button");del.type="button";del.textContent="ลบ";del.dataset.del=p.id;row.append(label,del);box.appendChild(row);});}
+  function drawPinMarkers(){pinMarkers.forEach(m=>m.remove());pinMarkers=[];if(!mapReady||!mapInstance)return;pins.forEach(p=>{const el=document.createElement("div");el.className="custom-map-pin";const t=document.createElement("span");t.textContent=p.category==="charging"?"E":p.category==="food"?"F":p.category==="stay"?"S":"P";el.appendChild(t);const pop=new maplibregl.Popup({offset:14}).setText(p.name+" · "+(p.note||""));pinMarkers.push(new maplibregl.Marker({element:el}).setLngLat([p.lng,p.lat]).setPopup(pop).addTo(mapInstance));});}
+  function savePins(){localStorage.setItem(PIN_KEY,JSON.stringify(pins));drawPinList();drawPinMarkers();setStatus("บันทึก Map Pin ในเครื่องนี้แล้ว");}
+  document.getElementById("addMapPinBtn")?.addEventListener("click",()=>document.getElementById("mapPinPanel").classList.add("open"));
+  document.getElementById("quickUpdateBtn")?.addEventListener("click",()=>{document.getElementById("mapPinPanel").classList.add("open");document.getElementById("pinName").focus();});
+  document.getElementById("pinCloseBtn")?.addEventListener("click",()=>document.getElementById("mapPinPanel").classList.remove("open"));
+  document.getElementById("mapPinList")?.addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;pins=pins.filter(p=>p.id!==b.dataset.del);savePins();});
+  document.getElementById("mapPinForm")?.addEventListener("submit",e=>{e.preventDefault();const lat=Number(document.getElementById("pinLat").value),lng=Number(document.getElementById("pinLng").value),name=document.getElementById("pinName").value.trim();if(!name||!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lng)||lng < -180||lng > 180){setStatus("กรุณาตรวจสอบชื่อและพิกัด",true);return;}pins.push({id:Date.now().toString(),name,category:document.getElementById("pinCategory").value,lat,lng,note:document.getElementById("pinNote").value.trim()});savePins();e.target.reset();document.getElementById("mapPinPanel").classList.remove("open");});
+  loadPins();
   // Event Bindings
   document.querySelectorAll(".mode-tab").forEach(btn => {
     btn.addEventListener("click", () => {
