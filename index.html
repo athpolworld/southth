@@ -2354,7 +2354,7 @@
 
   function fitFullTrip() {
     if (!mapInstance || !mapReady || !window.maplibregl) return;
-    stopSim();
+    stopSim(true);
     document.getElementById("fullTripBtn")?.classList.add("active");
     try {
       const bounds = new maplibregl.LngLatBounds();
