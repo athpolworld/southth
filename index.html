@@ -2642,7 +2642,7 @@
       hideRaceLoader("ROUTE SYSTEM READY");
       drawPinMarkers();
       mapInstance.resize();
-      requestAnimationFrame(()=>{if(mapInstance&&mapReady){mapInstance.resize();fitFullTrip();}});
+      requestAnimationFrame(()=>{if(mapInstance&&mapReady){mapInstance.resize();fitFullTrip();if(window.matchMedia("(max-width: 920px)").matches)setNavPuckFollowMode(true);}});
       setTimeout(()=>{if(mapInstance&&mapReady)mapInstance.resize();},180);
       setStatus(usedFallbackRaster
         ? "แผนที่พร้อมใช้งาน (โหมด OSM Raster) · 10 จุดหมาย"
@@ -2666,6 +2666,7 @@
       puckMarker.getElement().style.zIndex="50";
     }
     document.getElementById("fullTripBtn")?.classList.add("active");
+    if(window.matchMedia("(max-width: 920px)").matches)setNavPuckFollowMode(true);
     try {
       // Resize before fitting: on mobile the map container often changes height after
       // the first style load. Fitting against stale dimensions causes a world-scale view.
