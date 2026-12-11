@@ -2270,25 +2270,10 @@
         });
       }
 
-      if (!mapInstance.getSource("active-leg-src")) {
-        mapInstance.addSource("active-leg-src", {
-          type: "geojson",
-          data: { type: "Feature", geometry: { type: "LineString", coordinates: [routeStops[0].coords, routeStops[2].coords] } }
-        });
-      }
-      if (!mapInstance.getLayer("active-leg-line")) {
-        mapInstance.addLayer({
-          id: "active-leg-line",
-          type: "line",
-          source: "active-leg-src",
-          layout: { "line-cap": "round", "line-join": "round" },
-          paint: {
-            "line-color": "#ff3b1f",
-            "line-width": 4.5,
-            "line-dasharray": [1.5, 1.2]
-          }
-        });
-      }
+      // Remove the legacy straight-line preview between the first and third stops.
+      // It was not road geometry and could appear as an unrelated red dashed line.
+      if (mapInstance.getLayer("active-leg-line")) mapInstance.removeLayer("active-leg-line");
+      if (mapInstance.getSource("active-leg-src")) mapInstance.removeSource("active-leg-src");
 
       markerRefs.forEach(({ marker }) => {
         try { marker.remove(); } catch (_) {}
