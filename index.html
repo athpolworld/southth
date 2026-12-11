@@ -1365,6 +1365,23 @@
     }
     @media(max-width:360px){.pin-coord-grid{grid-template-columns:1fr}}
 
+  
+    .energy-route-panel{margin-top:14px;padding:13px;border:1px solid #00d4ff35;border-radius:13px;background:linear-gradient(145deg,#101923,#10131a)}
+    .energy-route-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:9px;font:700 9px "JetBrains Mono",monospace;color:#00d4ff;letter-spacing:.05em}
+    .energy-route-head span{color:#9aa5b5;font-size:8px}
+    .energy-route-row{padding:10px 0;border-top:1px solid #ffffff12}
+    .energy-route-name{display:grid;grid-template-columns:24px 1fr;gap:0 7px;align-items:center}
+    .energy-route-index{grid-row:span 2;color:#00d4ff;font:600 10px "JetBrains Mono",monospace}
+    .energy-route-name b{font:600 12px Anuphan,sans-serif}
+    .energy-route-name small{color:#8b93a4;font:9px Anuphan,sans-serif}
+    .energy-route-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:8px 0 4px 31px}
+    .energy-route-metrics span{display:flex;flex-direction:column;gap:2px;min-width:0}
+    .energy-route-metrics small{color:#8b93a4;font:9px Anuphan,sans-serif}
+    .energy-route-metrics b{font:600 11px "JetBrains Mono",monospace;overflow-wrap:anywhere}
+    .energy-route-state{margin-left:31px;font:700 8px "JetBrains Mono",monospace;letter-spacing:.05em}
+    .energy-route-note{margin:10px 0 0;color:#8b93a4;font:10px/1.5 Anuphan,sans-serif}
+    @media(max-width:480px){.energy-route-panel{padding:10px}.energy-route-head{font-size:8px}.energy-route-metrics{margin-left:28px;gap:4px}.energy-route-metrics b{font-size:10px}}
+
   </style>
 </head>
 <body>
@@ -1744,6 +1761,8 @@
   let mapInstance = null;
   let mapReady = false;
   let fullTripCoords = routeStops.map(s => s.coords);
+  let fullTripLegs = null;
+  let fullTripDistanceSource = "pending";
   let markerRefs = [];
   let puckMarker = null;
   let puckRotatorEl = null;
@@ -1820,6 +1839,18 @@
       params.set("origin", "Bangkok, Thailand");
     }
     return `https://www.google.com/maps/dir/?${params.toString()}`;
+  }
+
+  function getEnergyPlan() {
+    const usableRange=EV_BASE_RANGE_KM;
+    const usePctPerKm=100/usableRange;
+    let cumulativeKm=0,cumulativeUsed=0;
+    return routeStops.map((stop,index)=>{
+      const legKm=index===0?0:(fullTripLegs?.[index-1]??null);
+      if(legKm!==null){cumulativeKm+=legKm;cumulativeUsed+=legKm*usePctPerKm;}
+      const remaining=100-cumulativeUsed;
+      return {stop,index,legKm,cumulativeKm,usedPct:legKm===null?null:legKm*usePctPerKm,remainingPct:remaining,needsCharge:remaining<EV_RESERVE_PCT};
+    });
   }
 
   function renderItineraryUI(animateSector = false) {
@@ -1913,10 +1944,28 @@
                 <span class="asc-val">${current.status}</span>
               </div>
               <div class="asc-row">
-                <span class="asc-label">DIST / TIME</span>
-                <span class="asc-val" style="color:var(--muted)">Not calculated · final day-by-day route and charging stops pending verification</span>
+                <span class="asc-label">DIST / ENERGY</span>
+                <span class="asc-val" style="color:var(--muted)">ดูระยะทางและพลังงานรายจุดด้านล่าง</span>
               </div>
             </div>
+            <section class="energy-route-panel" aria-label="ระยะทางและพลังงานแต่ละจุด">
+              <div class="energy-route-head"><b>ROUTE ENERGY / CHECKPOINTS</b><span>START 100% · RESERVE 20%</span></div>
+              <div class="energy-route-list">
+                ${getEnergyPlan().map((item,index)=>{
+                  const leg=item.legKm===null?"—":item.legKm.toFixed(0)+" กม.";
+                  const used=item.usedPct===null?"—":item.usedPct.toFixed(1)+"%";
+                  const remaining=index===0?"100%":item.needsCharge?"ต้องชาร์จ":Math.max(0,item.remainingPct).toFixed(1)+"%";
+                  const status=index===0?"START":item.needsCharge?"CHARGE REQUIRED": "WITHIN RESERVE";
+                  const statusColor=item.needsCharge?"#ffb020":"#00e676";
+                  return `<div class="energy-route-row">
+                    <div class="energy-route-name"><span class="energy-route-index">${String(index).padStart(2,"0")}</span><b>${item.stop.name}</b><small>${index===0?"จุดเริ่มต้น":"สะสม "+item.cumulativeKm.toFixed(0)+" กม."}</small></div>
+                    <div class="energy-route-metrics"><span><small>ช่วงนี้</small><b>${leg}</b></span><span><small>ใช้พลังงาน</small><b>${used}</b></span><span><small>แบตคงเหลือ*</small><b>${remaining}</b></span></div>
+                    <div class="energy-route-state" style="color:${statusColor}">${status}</div>
+                  </div>`;
+                }).join("")}
+              </div>
+              <p class="energy-route-note">*คำนวณจากระยะอ้างอิง 460 กม. ต่อแบต 100% โดยยังไม่หักการชาร์จระหว่างทาง เมื่อคาดว่าเหลือต่ำกว่า 20% จะแสดงว่าต้องชาร์จก่อนถึงจุดหมาย ระยะทางจะแสดงเมื่อ OSRM คำนวณเส้นทางถนนสำเร็จ</p>
+            </section>
             <div class="asc-actions">
               <button class="f1-btn primary" type="button" id="focusLegBtn">
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
@@ -2102,15 +2151,21 @@
       const data = await res.json();
       if (data && data.routes && data.routes[0] && data.routes[0].geometry && Array.isArray(data.routes[0].geometry.coordinates)) {
         fullTripCoords = data.routes[0].geometry.coordinates;
+        fullTripLegs = Array.isArray(data.routes[0].legs) ? data.routes[0].legs.map(leg => Number(leg.distance || 0) / 1000) : null;
+        fullTripDistanceSource = fullTripLegs && fullTripLegs.length === routeStops.length - 1 ? "road" : "unavailable";
         syncRouteSourceData();
         const km = Math.round((data.routes[0].distance || 0) / 1000);
         if (km > 0) {
           setStatus(`TRACKING FULL TRIP · 10 จุดหมาย (~${km.toLocaleString()} กม. ตามถนนจริง)`);
+          renderItineraryUI(false);
         }
       }
     } catch (_) {
       fullTripCoords = routeStops.map(s => s.coords);
+      fullTripLegs = null;
+      fullTripDistanceSource = "unavailable";
       syncRouteSourceData();
+      renderItineraryUI(false);
     }
   }
 
