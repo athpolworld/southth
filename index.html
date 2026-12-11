@@ -1672,7 +1672,11 @@
   let simLastTs = 0;
   let simProgress = 0;
   let currentBearing = 180;
-  let currentPosition = null;\n  let evStationMarkers = [];\n  let evStations = [];\n  let evStationsLoaded = false;\n  let stayMarkers = [];
+  let currentPosition = null;
+  let evStationMarkers = [];
+  let evStations = [];
+  let evStationsLoaded = false;
+  let stayMarkers = [];
 
   function setStatus(msg, isError = false) {
     const el = document.getElementById("mapStatus");
@@ -2455,7 +2459,10 @@
   function drawPinList(){const box=document.getElementById("mapPinList");if(!box)return;box.textContent="";pins.forEach(p=>{const row=document.createElement("div");row.className="pin-row";const label=document.createElement("span");label.textContent=p.name+" · "+p.category;const del=document.createElement("button");del.type="button";del.textContent="ลบ";del.dataset.del=p.id;row.append(label,del);box.appendChild(row);});}
   function drawPinMarkers(){pinMarkers.forEach(m=>m.remove());pinMarkers=[];if(!mapReady||!mapInstance)return;pins.forEach(p=>{const el=document.createElement("div");el.className="custom-map-pin";const t=document.createElement("span");t.textContent=p.category==="charging"?"E":p.category==="food"?"F":p.category==="stay"?"S":"P";el.appendChild(t);const pop=new maplibregl.Popup({offset:14}).setText(p.name+" · "+(p.note||""));pinMarkers.push(new maplibregl.Marker({element:el}).setLngLat([p.lng,p.lat]).setPopup(pop).addTo(mapInstance));});}
   function savePins(){localStorage.setItem(PIN_KEY,JSON.stringify(pins));drawPinList();drawPinMarkers();setStatus("บันทึก Map Pin ในเครื่องนี้แล้ว");}
-  document.getElementById("addMapPinBtn")?.addEventListener("click",()=>document.getElementById("mapPinPanel").classList.add("open"));\n  document.getElementById("pinCurrentLocationBtn")?.addEventListener("click",pinCurrentLocation);\n  document.getElementById("evBatteryLevel")?.addEventListener("input",updateEvRange);\n  document.getElementById("refreshEvStationsBtn")?.addEventListener("click",()=>loadEvStations(true));
+  document.getElementById("addMapPinBtn")?.addEventListener("click",()=>document.getElementById("mapPinPanel").classList.add("open"));
+  document.getElementById("pinCurrentLocationBtn")?.addEventListener("click",pinCurrentLocation);
+  document.getElementById("evBatteryLevel")?.addEventListener("input",updateEvRange);
+  document.getElementById("refreshEvStationsBtn")?.addEventListener("click",()=>loadEvStations(true));
   document.getElementById("quickUpdateBtn")?.addEventListener("click",()=>{document.getElementById("mapPinPanel").classList.add("open");document.getElementById("pinName").focus();});
   document.getElementById("pinCloseBtn")?.addEventListener("click",()=>document.getElementById("mapPinPanel").classList.remove("open"));
   document.getElementById("mapPinList")?.addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;pins=pins.filter(p=>p.id!==b.dataset.del);savePins();});
