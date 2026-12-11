@@ -2299,46 +2299,93 @@
     const modal=document.getElementById("locationHelp");
     if(modal){modal.classList.remove("open");modal.setAttribute("aria-hidden","true");}
   }
+  let gpsRequestInProgress = false;
   function locateUser(onSuccess) {
-    // IMPORTANT: call getCurrentPosition synchronously from the user's click.
-    // Awaiting Permissions.query() first can lose the browser's user-activation context
-    // in Android WebView/Chrome and prevent the permission prompt from appearing.
+    if (gpsRequestInProgress) {
+      setStatus("กำลังค้นหาตำแหน่งอยู่ กรุณารอสักครู่");
+      return;
+    }
     if (!window.isSecureContext && location.hostname !== "localhost") {
-      showLocationHelp("ต้องเปิดเว็บไซต์ผ่าน HTTPS เพื่อใช้ GPS กรุณาเปิด https://southbound27.vercel.app/");
+      showLocationHelp("GPS ใช้ได้เฉพาะเว็บไซต์ HTTPS กรุณาเปิด https://southbound27.vercel.app/ โดยตรง");
       setStatus("GPS ต้องใช้ HTTPS", true);
       return;
     }
-    if (!navigator.geolocation) {
-      showLocationHelp("เบราว์เซอร์ที่เปิดอยู่นี้ไม่รองรับ GPS กรุณาเปิดเว็บไซต์ด้วย Chrome");
+    if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== "function") {
+      showLocationHelp("เบราว์เซอร์นี้ไม่รองรับ GPS กรุณาเปิดเว็บด้วย Chrome หรือ Samsung Internet");
       setStatus("เบราว์เซอร์ไม่รองรับ GPS", true);
       return;
     }
-    setStatus("กำลังขอตำแหน่งปัจจุบันจาก GPS...");
-    navigator.geolocation.getCurrentPosition(pos => {
-      const lat=pos.coords.latitude, lon=pos.coords.longitude;
-      if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-        showLocationHelp("GPS ส่งพิกัดไม่ถูกต้อง กรุณาลองใหม่");
-        setStatus("พิกัด GPS ไม่ถูกต้อง", true);
+
+    gpsRequestInProgress = true;
+    const button=document.getElementById("pinCurrentLocationBtn");
+    if(button){button.disabled=true;button.textContent="กำลังค้นหา GPS…";}
+    setStatus("กำลังค้นหาตำแหน่งปัจจุบัน…");
+
+    let finished=false;
+    const finish=()=> {
+      if(finished)return;
+      finished=true;
+      gpsRequestInProgress=false;
+      if(button){button.disabled=false;button.textContent="ปักหมุดตำแหน่งปัจจุบัน";}
+    };
+    const success=pos=>{
+      if(finished)return;
+      const lat=Number(pos?.coords?.latitude),lon=Number(pos?.coords?.longitude);
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180){
+        finish();
+        showLocationHelp("GPS ส่งพิกัดไม่ถูกต้อง กรุณาลองใหม่ หรือเลือกตำแหน่งบนแผนที่แทน");
+        setStatus("พิกัด GPS ไม่ถูกต้อง",true);
         return;
       }
-      currentPosition = { lat, lon };
+      currentPosition={lat,lon};
+      finish();
       hideLocationHelp();
-      if (mapInstance && mapReady) {
-        puckMarker?.setLngLat([lon, lat]);
-        try { mapInstance.flyTo({ center: [lon, lat], zoom: 13, pitch: 35, duration: 900 }); } catch (_) {}
+      if(mapInstance&&mapReady){
+        try{
+          puckMarker?.setLngLat([lon,lat]);
+          mapInstance.flyTo({center:[lon,lat],zoom:13,pitch:35,duration:900});
+        }catch(_){}
       }
-      setStatus(`อัปเดตตำแหน่งแล้ว · ความแม่นยำ ~${Math.round(pos.coords.accuracy || 0)} ม.`);
-      if (typeof onSuccess === "function") onSuccess(currentPosition);
-    }, err => {
-      const messages = {
-        1: "Location ถูกปฏิเสธหรือถูกบล็อกโดยเบราว์เซอร์ · เปลี่ยนสิทธิ์เว็บไซต์เป็น Allow แล้วกดลองอีกครั้ง",
-        2: "มือถือยังระบุตำแหน่งไม่ได้ · เปิด Location ของเครื่องและลองในบริเวณที่รับสัญญาณได้",
-        3: "GPS ใช้เวลานานเกินไป · ลองอีกครั้งโดยเปิด Location และ Wi‑Fi"
-      };
-      const message=messages[err?.code] || `GPS ผิดพลาด (รหัส ${err?.code ?? "ไม่ทราบ"}) · ตรวจสอบสิทธิ์ Location`;
+      setStatus("อัปเดตตำแหน่งแล้ว · ความแม่นยำประมาณ "+Math.round(pos.coords.accuracy||0)+" เมตร");
+      if(typeof onSuccess==="function")onSuccess(currentPosition);
+    };
+    const failure=err=>{
+      if(finished)return;
+      const code=Number(err?.code);
+      if(code===1){
+        finish();
+        showLocationHelp("เบราว์เซอร์ปฏิเสธสิทธิ์ Location เว็บไซต์ไม่สามารถปลดบล็อกแทนได้ ให้เปิดการตั้งค่าเว็บไซต์ > Location > Allow แล้วกลับมากดลองอีกครั้ง หรือเลือกตำแหน่งบนแผนที่แทน");
+        setStatus("GPS ถูกบล็อกโดยสิทธิ์เว็บไซต์",true);
+        return;
+      }
+      if(code===2||code===3){
+        // Retry once with a network-assisted, lower-accuracy fix. This helps indoors
+        // and on Android devices where a cold high-accuracy GPS fix times out.
+        navigator.geolocation.getCurrentPosition(success,finalFailure,{
+          enableHighAccuracy:false,timeout:20000,maximumAge:60000
+        });
+        return;
+      }
+      finalFailure(err);
+    };
+    const finalFailure=err=>{
+      if(finished)return;
+      finish();
+      const code=Number(err?.code);
+      const message=code===2
+        ?"มือถือยังหาตำแหน่งไม่พบ · เปิด Location ของเครื่องและลองอีกครั้ง หรือเลือกตำแหน่งบนแผนที่แทน"
+        :code===3
+        ?"ค้นหา GPS ใช้เวลานานเกินไป · เปิด Wi‑Fi/Location แล้วลองอีกครั้ง หรือเลือกตำแหน่งบนแผนที่แทน"
+        :"GPS ไม่สำเร็จ (รหัส "+(code||"ไม่ทราบ")+") · ลองใหม่หรือเลือกตำแหน่งบนแผนที่แทน";
       showLocationHelp(message);
-      setStatus(message, true);
-    }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 });
+      setStatus(message,true);
+    };
+
+    // Request directly inside the click handler. Do not await Permissions API first:
+    // Android WebView/Chrome may suppress the permission prompt after an async hop.
+    navigator.geolocation.getCurrentPosition(success,failure,{
+      enableHighAccuracy:true,timeout:12000,maximumAge:0
+    });
   }
 
 
@@ -2434,9 +2481,10 @@
     locateUser(position => {
       const name="ตำแหน่งปัจจุบัน";
       const id="current-"+Date.now();
-      pins.push({id,name,category:"other",lat:position.lat,lng:position.lon,note:"บันทึกจาก GPS"});
-      savePins();
+      pins.push({id,name,category:"other",lat:position.lat,lng:position.lon,note:"GPS · บันทึก "+new Date().toLocaleString("th-TH")});
+      const saved=savePins();
       document.getElementById("mapPinPanel")?.classList.add("open");
+      if(saved) setStatus("อัปเดตและปักหมุดตำแหน่งปัจจุบันแล้ว");
     });
   }
 
