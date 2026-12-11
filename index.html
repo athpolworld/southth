@@ -1304,7 +1304,15 @@
       .mode-tab { gap: 5px; font-size: 11px; }
     }
 
-  </style>
+  
+    .ev-battery-control{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+    .ev-battery-control label{color:var(--muted);font-size:11px}
+    .ev-battery-control input{width:72px;padding:7px;border-radius:7px;border:1px solid var(--border-hi);background:#090d14;color:white}
+    .ev-battery-control strong{grid-column:1/-1;color:var(--sector-green);font-size:11px}
+    .ev-battery-control button{grid-column:1/-1;justify-self:start}
+    .ev-station-list{display:flex;flex-direction:column;gap:8px}
+    .ev-station-card{margin:0}
+</style>
 </head>
 <body>
 <div class="cockpit-shell">
@@ -1452,47 +1460,21 @@
       <section class="tab-panel" id="panel-ev" aria-label="จุดชาร์จ EV">
         <div class="ev-telemetry-box">
           <div>
-            <span class="tag-pill" style="background:rgba(0,212,255,0.14);color:var(--sector-cyan)">MG EV · CHARGING TELEMETRY</span>
-            <h3 class="thai" style="margin:7px 0 4px;font-size:15px">แผนจุดชาร์จตลอดเส้นทาง</h3>
-            <p class="thai" style="margin:0;color:var(--muted);font-size:11px">แสดงเฉพาะสถานีที่ยืนยันแหล่งข้อมูลได้ · สถานีที่ยืนยันแล้ว: <strong style="color:#fff">0 แห่ง</strong></p>
+            <span class="tag-pill" style="background:rgba(0,212,255,0.14);color:var(--sector-cyan)">MG EV · CHARGING PLAN</span>
+            <h3 class="thai" style="margin:7px 0 4px;font-size:15px">สถานีชาร์จตามเส้นทาง</h3>
+            <p class="thai" id="evDataStatus" style="margin:0;color:var(--muted);font-size:11px">โหลดสถานีจาก OpenStreetMap เมื่อเปิดแท็บนี้</p>
           </div>
-          <div class="ev-ring" aria-label="ระยะทางประเมินต่อการชาร์จ 460 กิโลเมตร">
-            <div class="ev-ring-inner">
-              <strong>~460</strong>
-              <span>KM/CHG</span>
-            </div>
-          </div>
+          <div class="ev-ring"><div class="ev-ring-inner"><strong>368</strong><span>KM · 80%</span></div></div>
         </div>
-
-        <div class="ev-reserve-note thai">ระยะวางแผนเบื้องต้น: จากค่าประเมิน 460 กม./ชาร์จ ใช้กรอบไม่เกิน 80% หรือประมาณ 368 กม. ต่อรอบเต็ม เพื่อเผื่อแบตเตอรี่ 20% ทั้งนี้ต้องปรับตามรุ่นรถ สภาพถนน อากาศ และสถานีจริง · ยังไม่มีสถานีที่ยืนยันแล้ว</div>
-        <div class="ev-spec-grid">
-          <div class="ev-spec-cell">
-            <span>01 · OPERATOR</span>
-            <strong class="thai">ชื่อสถานีและผู้ให้บริการ</strong>
-            <small class="thai">บันทึกเมื่อยืนยันจุดแวะ</small>
-          </div>
-          <div class="ev-spec-cell">
-            <span>02 · CONNECTOR</span>
-            <strong class="thai">ประเภทหัวชาร์จ</strong>
-            <small class="thai">เช่น CCS2 / Type 2</small>
-          </div>
-          <div class="ev-spec-cell">
-            <span>03 · COORDINATES</span>
-            <strong class="thai">ที่อยู่และพิกัด</strong>
-            <small class="thai">ตำแหน่งบนแผนที่เส้นทาง</small>
-          </div>
-          <div class="ev-spec-cell">
-            <span>04 · LIVE STATUS</span>
-            <strong class="thai">สถานะความพร้อมใช้งาน</strong>
-            <small class="thai">แสดงเฉพาะข้อมูลสดที่เชื่อถือได้</small>
-          </div>
+        <div class="ev-reserve-note thai">ใช้ระยะประเมิน 460 กม. ต่อการชาร์จเต็ม และกันแบตเตอรี่สำรอง 20% จึงวางแผนใช้ระยะไม่เกิน 368 กม. ต่อรอบ ตัวเลขจริงขึ้นกับรุ่นรถ สภาพถนน ความเร็ว และอากาศ</div>
+        <div class="ev-battery-control thai">
+          <label for="evBatteryLevel">แบตเตอรี่ปัจจุบัน (%)</label>
+          <input id="evBatteryLevel" type="number" min="20" max="100" value="100" inputmode="numeric">
+          <strong id="evAvailableRange">ระยะทางวางแผนได้ประมาณ 368 กม. (คงเหลือสำรอง 20%)</strong>
+          <button class="map-pin-action" id="refreshEvStationsBtn" type="button">อัปเดตสถานีชาร์จบนแผนที่</button>
         </div>
-
-        <article class="pit-card">
-          <span class="tag-pill">VERIFIED DATA ONLY</span>
-          <h3 class="thai">ยังไม่มีสถานีชาร์จที่ยืนยันในโครงร่างนี้</h3>
-          <p class="thai">เมื่อยืนยันเส้นทางรายวันแล้ว จะเพิ่มสถานีตามลำดับการเดินทางพร้อมข้อมูลทั้ง 4 หมวดข้างต้น โดยไม่แสดงข้อมูลสถานีที่คาดเดาขึ้นเอง</p>
-        </article>
+        <div id="evStationList" class="ev-station-list"><p class="thai">กำลังเตรียมรายการสถานีชาร์จ…</p></div>
+        <p class="pin-note thai">ข้อมูลตำแหน่งจาก OpenStreetMap อาจไม่ครบหรือไม่ใช่สถานะหัวชาร์จแบบเรียลไทม์ กรุณาตรวจสอบหัวชาร์จและสถานะกับผู้ให้บริการก่อนเดินทาง</p>
       </section>
     </aside>
 
@@ -1535,7 +1517,7 @@
         </div>
       </div>
 
-      <div class="map-pin-tools"><button class="map-pin-action primary" id="addMapPinBtn" type="button">+ เพิ่ม Map Pin</button><button class="map-pin-action" id="quickUpdateBtn" type="button">Quick Update</button></div>
+      <div class="map-pin-tools"><button class="map-pin-action" id="pinCurrentLocationBtn" type="button">ปักหมุดตำแหน่งปัจจุบัน</button><button class="map-pin-action primary" id="addMapPinBtn" type="button">+ เพิ่ม Map Pin</button><button class="map-pin-action" id="quickUpdateBtn" type="button">Quick Update</button></div>
       <section class="map-pin-panel" id="mapPinPanel"><h3>เพิ่มจุดบนแผนที่</h3><form id="mapPinForm">
       <label>ชื่อสถานที่</label><input id="pinName" maxlength="90" required>
       <label>ประเภท</label><select id="pinCategory"><option value="food">อาหาร</option><option value="attraction">สถานที่เที่ยว</option><option value="charging">ชาร์จ EV</option><option value="stay">ที่พัก</option><option value="other">อื่น ๆ</option></select>
@@ -1690,7 +1672,7 @@
   let simLastTs = 0;
   let simProgress = 0;
   let currentBearing = 180;
-  let currentPosition = null;
+  let currentPosition = null;\n  let evStationMarkers = [];\n  let evStations = [];\n  let evStationsLoaded = false;\n  let stayMarkers = [];
 
   function setStatus(msg, isError = false) {
     const el = document.getElementById("mapStatus");
@@ -2295,6 +2277,104 @@
     }, { enableHighAccuracy: true, timeout: 10000 });
   }
 
+
+  const EV_BASE_RANGE_KM = 460;
+  const EV_RESERVE_PCT = 20;
+  const routeCorridor = { south: 7.3, west: 98.2, north: 13.0, east: 100.8 };
+  function haversineKm(a,b) {
+    const rad=x=>x*Math.PI/180, dLat=rad(b[1]-a[1]), dLon=rad(b[0]-a[0]);
+    const q=Math.sin(dLat/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLon/2)**2;
+    return 6371*2*Math.atan2(Math.sqrt(q),Math.sqrt(1-q));
+  }
+  function updateEvRange() {
+    const input=document.getElementById("evBatteryLevel");
+    const pct=Math.max(EV_RESERVE_PCT,Math.min(100,Number(input?.value)||100));
+    const km=Math.round(EV_BASE_RANGE_KM*(pct-EV_RESERVE_PCT)/100);
+    const out=document.getElementById("evAvailableRange");
+    if(out) out.textContent=`จากแบต ${pct}% วางแผนใช้ได้ประมาณ ${km} กม. โดยเหลือสำรอง 20%`;
+    return km;
+  }
+  function clearEvMarkers(){evStationMarkers.forEach(m=>{try{m.remove()}catch(_){}});evStationMarkers=[];}
+  function addStationToPins(station) {
+    if(pins.some(p=>p.id===station.id)) { setStatus("สถานีนี้อยู่ใน Map Pin แล้ว"); return; }
+    pins.push({id:station.id,name:station.name,category:"charging",lat:station.lat,lng:station.lng,note:"EV station · OpenStreetMap"});
+    savePins();
+  }
+  function renderEvStations() {
+    const list=document.getElementById("evStationList"); if(!list)return;
+    clearEvMarkers();
+    if(!evStations.length){list.innerHTML='<p class="thai">ยังไม่พบสถานีในข้อมูลแผนที่บริเวณเส้นทางนี้</p>';return;}
+    const origin=currentPosition?[currentPosition.lon,currentPosition.lat]:routeStops[0].coords;
+    const maxKm=updateEvRange();
+    const ranked=evStations.map(st=>({...st,distance:haversineKm(origin,[st.lon,st.lat])})).sort((a,b)=>a.distance-b.distance);
+    list.innerHTML="";
+    ranked.slice(0,40).forEach((st,i)=>{
+      const within=st.distance<=maxKm;
+      const el=document.createElement("article");el.className="pit-card ev-station-card";
+      const title=document.createElement("h3");title.className="thai";title.textContent=st.name;
+      const meta=document.createElement("p");meta.className="thai";meta.textContent=`${st.operator||"ผู้ให้บริการไม่ระบุ"} · ระยะเส้นตรงประมาณ ${Math.round(st.distance)} กม.`;
+      const state=document.createElement("p");state.className="thai";state.textContent=within?"อยู่ในระยะวางแผนเบื้องต้น":"เกินระยะวางแผนจากตำแหน่งอ้างอิง";
+      state.style.color=within?"var(--sector-green)":"var(--sector-yellow)";
+      const actions=document.createElement("div");actions.className="pit-card-actions";
+      const focus=document.createElement("button");focus.className="mini-link accent";focus.type="button";focus.textContent="ดูบนแผนที่";focus.addEventListener("click",()=>{mapInstance?.flyTo({center:[st.lon,st.lat],zoom:13,duration:700});});
+      const add=document.createElement("button");add.className="mini-link";add.type="button";add.textContent="เพิ่มลง Map Pin";add.addEventListener("click",()=>addStationToPins(st));
+      const nav=document.createElement("a");nav.className="mini-link";nav.target="_blank";nav.rel="noopener";nav.textContent="นำทาง";nav.href=`https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lon}&travelmode=driving`;
+      actions.append(focus,add,nav);el.append(title,meta,state,actions);list.appendChild(el);
+      const markerEl=document.createElement("div");markerEl.className="custom-map-pin";const letter=document.createElement("span");letter.textContent="E";markerEl.appendChild(letter);
+      const popup=new maplibregl.Popup({offset:14}).setText(st.name+" · "+(st.operator||"EV charging"));
+      evStationMarkers.push(new maplibregl.Marker({element:markerEl}).setLngLat([st.lon,st.lat]).setPopup(popup).addTo(mapInstance));
+    });
+    const status=document.getElementById("evDataStatus");
+    if(status)status.textContent=`พบ ${evStations.length} จุดจาก OpenStreetMap · เรียงตามระยะจากตำแหน่งอ้างอิง`;
+  }
+  async function loadEvStations(force=false) {
+    if(evStationsLoaded&&!force){renderEvStations();return;}
+    const status=document.getElementById("evDataStatus");if(status)status.textContent="กำลังค้นหาสถานีชาร์จตามแนวเส้นทาง…";
+    const query=`[out:json][timeout:25];(nwr["amenity"="charging_station"](${routeCorridor.south},${routeCorridor.west},${routeCorridor.north},${routeCorridor.east}););out center tags;`;
+    try {
+      const response=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query)});
+      if(!response.ok)throw new Error("Station data unavailable");
+      const data=await response.json();
+      evStations=(data.elements||[]).map(el=>({id:"osm-"+el.type+"-"+el.id,name:el.tags?.name||el.tags?.operator||"สถานีชาร์จ EV (ไม่ระบุชื่อ)",operator:el.tags?.operator||el.tags?.brand||"",lat:el.lat??el.center?.lat,lon:el.lon??el.center?.lon,tags:el.tags||{}})).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));
+      evStationsLoaded=true;renderEvStations();
+    } catch(e){if(status)status.textContent="โหลดข้อมูลสถานีไม่สำเร็จ · ลองกดอัปเดตอีกครั้ง";const list=document.getElementById("evStationList");if(list)list.innerHTML='<p class="thai">ไม่สามารถเชื่อมต่อฐานข้อมูลแผนที่ได้ในขณะนี้</p>';}
+  }
+  function updateMapForTab(tab) {
+    if(!mapInstance||!mapReady)return;
+    const full=document.getElementById("full-trip-src");
+    const leg=document.getElementById("active-leg-src");
+    const showRoute=tab==="itinerary";
+    try {
+      ["full-trip-glow","full-trip-line","active-leg-line"].forEach(id=>{if(mapInstance.getLayer(id))mapInstance.setLayoutProperty(id,"visibility",showRoute?"visible":"none");});
+    }catch(_){}
+    markerRefs.forEach(({el})=>{if(el)el.style.display=tab==="itinerary"?"":"none";});
+    clearEvMarkers();
+    if(tab==="stays"){
+      if(!stayMarkers.length){
+        const stayEl=document.createElement("div");stayEl.className="custom-map-pin";const t=document.createElement("span");t.textContent="S";stayEl.appendChild(t);
+        stayMarkers.push(new maplibregl.Marker({element:stayEl}).setLngLat([99.2470,10.2100]).setPopup(new maplibregl.Popup({offset:14}).setText("บ้านตาโฮมสเตย์ · อ่าวคราม (ตำแหน่งโดยประมาณ)")).addTo(mapInstance));
+      }
+      stayMarkers.forEach(m=>m.getElement().style.display="");
+      mapInstance.flyTo({center:[99.2470,10.2100],zoom:12,duration:650});
+    } else {
+      stayMarkers.forEach(m=>m.getElement().style.display="none");
+      if(tab==="ev")loadEvStations();
+      else {
+        const item=tripDays.find(d=>d.day===activeDay)||tripDays[0],stop=routeStops.find(x=>x.id===item.stop);
+        if(stop)mapInstance.flyTo({center:stop.coords,zoom:8.2,duration:650});
+      }
+    }
+    scheduleMapResize();
+  }
+  function pinCurrentLocation() {
+    if(!currentPosition){setStatus("กดอัปเดตตำแหน่งปัจจุบันก่อน แล้วจึงปักหมุดได้",true);return;}
+    const name="ตำแหน่งปัจจุบัน";
+    const id="current-"+Date.now();
+    pins.push({id,name,category:"other",lat:currentPosition.lat,lng:currentPosition.lon,note:"บันทึกจาก GPS"});
+    savePins();
+    document.getElementById("mapPinPanel")?.classList.add("open");
+  }
+
   function initMap() {
     if (!window.maplibregl) {
       setStatus("กำลังแสดงโหมดจุดหมายและนำทาง (MapLibre ไม่พร้อมใช้งาน)", true);
@@ -2375,7 +2455,7 @@
   function drawPinList(){const box=document.getElementById("mapPinList");if(!box)return;box.textContent="";pins.forEach(p=>{const row=document.createElement("div");row.className="pin-row";const label=document.createElement("span");label.textContent=p.name+" · "+p.category;const del=document.createElement("button");del.type="button";del.textContent="ลบ";del.dataset.del=p.id;row.append(label,del);box.appendChild(row);});}
   function drawPinMarkers(){pinMarkers.forEach(m=>m.remove());pinMarkers=[];if(!mapReady||!mapInstance)return;pins.forEach(p=>{const el=document.createElement("div");el.className="custom-map-pin";const t=document.createElement("span");t.textContent=p.category==="charging"?"E":p.category==="food"?"F":p.category==="stay"?"S":"P";el.appendChild(t);const pop=new maplibregl.Popup({offset:14}).setText(p.name+" · "+(p.note||""));pinMarkers.push(new maplibregl.Marker({element:el}).setLngLat([p.lng,p.lat]).setPopup(pop).addTo(mapInstance));});}
   function savePins(){localStorage.setItem(PIN_KEY,JSON.stringify(pins));drawPinList();drawPinMarkers();setStatus("บันทึก Map Pin ในเครื่องนี้แล้ว");}
-  document.getElementById("addMapPinBtn")?.addEventListener("click",()=>document.getElementById("mapPinPanel").classList.add("open"));
+  document.getElementById("addMapPinBtn")?.addEventListener("click",()=>document.getElementById("mapPinPanel").classList.add("open"));\n  document.getElementById("pinCurrentLocationBtn")?.addEventListener("click",pinCurrentLocation);\n  document.getElementById("evBatteryLevel")?.addEventListener("input",updateEvRange);\n  document.getElementById("refreshEvStationsBtn")?.addEventListener("click",()=>loadEvStations(true));
   document.getElementById("quickUpdateBtn")?.addEventListener("click",()=>{document.getElementById("mapPinPanel").classList.add("open");document.getElementById("pinName").focus();});
   document.getElementById("pinCloseBtn")?.addEventListener("click",()=>document.getElementById("mapPinPanel").classList.remove("open"));
   document.getElementById("mapPinList")?.addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;pins=pins.filter(p=>p.id!==b.dataset.del);savePins();});
@@ -2387,6 +2467,7 @@
       const target = btn.dataset.tab;
       document.querySelectorAll(".mode-tab").forEach(b => b.classList.toggle("active", b === btn));
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `panel-${target}`));
+      updateMapForTab(target);
       scheduleMapResize();
     });
   });
