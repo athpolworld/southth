@@ -1558,20 +1558,15 @@
   .race-loader.is-done{opacity:0;visibility:hidden;pointer-events:none}
   .race-loader-inner{width:min(440px,86vw);text-align:center}
   .race-loader-brand{font:700 11px "JetBrains Mono",monospace;letter-spacing:.22em;color:#9ca7b5}
-  .race-loader-title{margin:18px 0 24px;font:700 clamp(22px,5vw,34px) "Space Grotesk",sans-serif;letter-spacing:.04em;color:#f5f7fa}
-  .race-lights{display:flex;justify-content:center;gap:12px;margin:0 auto 24px}
-  .race-light{width:19px;height:19px;border-radius:50%;background:#202630;border:2px solid #394352;box-shadow:inset 0 0 0 3px #080a0f}
-  .race-light.is-on{background:#ff3028;border-color:#ff665e;box-shadow:0 0 16px rgba(255,48,40,.7),inset 0 0 0 3px #080a0f}
-  .race-light{animation:f1Light 2.2s steps(1,end) both}
-  .race-light:nth-child(1){animation-delay:0s}.race-light:nth-child(2){animation-delay:.18s}
-  .race-light:nth-child(3){animation-delay:.36s}.race-light:nth-child(4){animation-delay:.54s}
-  .race-light:nth-child(5){animation-delay:.72s}
-  @keyframes f1Light{0%,100%{background:#202630;border-color:#394352;box-shadow:inset 0 0 0 3px #080a0f}15%,82%{background:#ff3028;border-color:#ff665e;box-shadow:0 0 16px rgba(255,48,40,.7),inset 0 0 0 3px #080a0f}}
-  .race-loader.is-released .race-light{background:#202630;border-color:#394352;box-shadow:none}
+  .race-loader-title{margin:18px 0 24px;font:700 clamp(22px,5vw,34px) "Space Grotesk",sans-serif;letter-spacing:.04em;color:#f5f7fa;transition:color .2s ease}
+  .race-lights{display:flex;justify-content:center;gap:12px;margin:0 auto 24px;padding:16px 20px;background:linear-gradient(180deg,#202630,#0d1118);border:1px solid #384252;border-radius:12px;box-shadow:0 12px 28px #0008,inset 0 1px #ffffff12}
+  .race-light{width:22px;height:22px;border-radius:50%;background:#171c24;border:2px solid #465161;box-shadow:inset 0 0 0 4px #080a0f;transition:background .08s,box-shadow .08s,border-color .08s}
+  .race-light.is-on{background:#ff3028;border-color:#ff756d;box-shadow:0 0 20px rgba(255,48,40,.9),inset 0 0 0 4px #080a0f}
+  .race-loader.is-released .race-light{background:#171c24;border-color:#465161;box-shadow:inset 0 0 0 4px #080a0f}
+  .race-loader.is-released .race-loader-title{color:#00d4ff}
   .race-loader-bar{height:3px;background:#202630;overflow:hidden}
-  .race-loader-progress{height:100%;width:0;background:#00d4ff;animation:raceLoad 2.15s cubic-bezier(.22,.7,.25,1) forwards}
+  .race-loader-progress{height:100%;width:100%;background:#00d4ff}
   .race-loader-status{margin-top:12px;color:#7e8998;font:10px "JetBrains Mono",monospace;letter-spacing:.12em}
-  @keyframes raceLoad{to{width:100%}}
   .f1-checkpoint{transition:opacity .48s ease,transform .48s ease,filter .48s ease}
   .f1-checkpoint.is-hidden{opacity:0!important;transform:scale(.68);filter:blur(3px);pointer-events:none}
   .journey-day.is-scroll-focus .journey-day-trigger{background:linear-gradient(90deg,rgba(0,212,255,.09),transparent 72%)}
@@ -3008,14 +3003,26 @@
 
 
 
+  let raceStartSequenceRunning=false;
   function hideRaceLoader(statusText="SYSTEM READY") {
     const loader=document.getElementById("raceLoader");
+    if(!loader||raceStartSequenceRunning||loader.classList.contains("is-done"))return;
+    raceStartSequenceRunning=true;
     const status=document.getElementById("raceLoaderStatus");
-    if(status)status.textContent=statusText;
-    if(!loader)return;
-    loader.classList.add("is-released");
-    window.setTimeout(()=>loader.classList.add("is-done"),260);
-    window.setTimeout(()=>loader.remove(),1000);
+    const title=loader.querySelector(".race-loader-title");
+    const lights=[...loader.querySelectorAll(".race-light")];
+    if(status)status.textContent="START LIGHTS · WAIT FOR THE SIGNAL";
+    if(title)title.textContent="GET READY";
+    // Five red lights illuminate one by one, then all switch off together.
+    lights.forEach((light,index)=>window.setTimeout(()=>light.classList.add("is-on"),420+index*420));
+    const releaseAt=420+lights.length*420+900;
+    window.setTimeout(()=>{
+      loader.classList.add("is-released");
+      if(title)title.textContent="LIGHTS OUT · GO!";
+      if(status)status.textContent=statusText;
+    },releaseAt);
+    window.setTimeout(()=>loader.classList.add("is-done"),releaseAt+650);
+    window.setTimeout(()=>loader.remove(),releaseAt+1300);
   }
   window.addEventListener("load",()=>window.setTimeout(()=>hideRaceLoader("RACE CONTROL READY"),3200),{once:true});
   window.setTimeout(()=>hideRaceLoader("MAP FALLBACK MODE"),10000);
