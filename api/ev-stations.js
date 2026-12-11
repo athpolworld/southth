@@ -5,47 +5,47 @@ const ROUTE = [
   [100.5018,13.7563]
 ];
 const ENDPOINTS = [
-  "https://overpass.kumi.systems/api/interpreter",
-  "https://overpass.private.coffee/api/interpreter",
-  "https://overpass-api.de/api/interpreter"
+  "https://ovp.dresel.systems/api-as/interpreter",
+  "https://maps.vk.com/osm/tools/overpass/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter"
 ];
 let cached = null;
 let cachedAt = 0;
 const CACHE_MS = 10 * 60 * 1000;
 
 function buildQuery() {
-  const boxes = [];
-  for (let i = 0; i < ROUTE.length - 1; i++) {
-    const a = ROUTE[i], b = ROUTE[i + 1];
-    const south = Math.max(-90, Math.min(a[1], b[1]) - 0.22);
-    const north = Math.min(90, Math.max(a[1], b[1]) + 0.22);
-    const west = Math.max(-180, Math.min(a[0], b[0]) - 0.22);
-    const east = Math.min(180, Math.max(a[0], b[0]) + 0.22);
-    boxes.push(`nwr["amenity"="charging_station"](${south.toFixed(4)},${west.toFixed(4)},${north.toFixed(4)},${east.toFixed(4)});`);
-    boxes.push(`nwr["man_made"="charge_point"](${south.toFixed(4)},${west.toFixed(4)},${north.toFixed(4)},${east.toFixed(4)});`);
+  const selectors = [];
+  for (const [lon, lat] of ROUTE) {
+    selectors.push(`nwr["amenity"="charging_station"](around:28000,${lat},${lon});`);
+    selectors.push(`nwr["man_made"="charge_point"](around:28000,${lat},${lon});`);
   }
-  return `[out:json][timeout:25];(${boxes.join("")});out center tags;`;
+  // A single bounded query around route waypoints avoids the huge Thailand-wide rectangle.
+  return `[out:json][timeout:20];(${selectors.join("")});out center tags;`;
 }
-
 async function queryEndpoint(url, query) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 18000);
+  const timer = setTimeout(() => controller.abort(), 12500);
   try {
     const response = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "Accept": "application/json" },
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+        "Accept": "application/json",
+        "User-Agent": "SOUTHBOUND27/1.0 (Thailand EV trip planner)",
+        "Referer": "https://southbound27.vercel.app/"
+      },
       body: new URLSearchParams({ data: query }).toString(),
       signal: controller.signal
     });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (!response.ok) {
+      const retryAfter = response.headers.get("retry-after");
+      throw new Error(`HTTP ${response.status}${retryAfter ? " · retry after "+retryAfter+"s" : ""}`);
+    }
     const data = await response.json();
     if (!Array.isArray(data.elements)) throw new Error("Invalid Overpass response");
     return { elements: data.elements, osmBase: data.osm3s?.timestamp_osm_base || null, endpoint: url };
-  } finally {
-    clearTimeout(timer);
-  }
+  } finally { clearTimeout(timer); }
 }
-
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -57,27 +57,32 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({ ...cached, cached: true });
   }
   const query = buildQuery();
-  const attempts = await Promise.allSettled(ENDPOINTS.map(url => queryEndpoint(url, query)));
-  const successful = attempts
-    .filter(x => x.status === "fulfilled")
-    .map(x => x.value)
-    .sort((a, b) => b.elements.length - a.elements.length);
-  if (!successful.length) {
-    const errors = attempts.map((x, i) => x.status === "rejected" ? `${ENDPOINTS[i]}: ${String(x.reason?.message || x.reason)}` : null).filter(Boolean);
+  const errors = [];
+  let successful = null;
+  // Query providers one at a time. Parallel requests caused shared-IP 429 throttling.
+  for (const endpoint of ENDPOINTS) {
+    try {
+      successful = await queryEndpoint(endpoint, query);
+      if (successful.elements.length) break;
+      // Empty is a valid response, but try the next independent provider before deciding.
+    } catch (error) {
+      errors.push(`${endpoint}: ${String(error?.message || error)}`);
+    }
+  }
+  if (!successful) {
     return res.status(502).json({ ok: false, error: "All map data providers failed", details: errors });
   }
   const merged = new Map();
-  for (const result of successful) {
-    for (const el of result.elements) merged.set(`${el.type}-${el.id}`, el);
-  }
+  for (const el of successful.elements) merged.set(`${el.type}-${el.id}`, el);
   const payload = {
     ok: true,
     count: merged.size,
     elements: Array.from(merged.values()),
-    sources: successful.map(x => x.endpoint),
-    osmBase: successful.find(x => x.osmBase)?.osmBase || null,
+    sources: [successful.endpoint],
+    osmBase: successful.osmBase,
     cached: false,
-    fetchedAt: new Date().toISOString()
+    fetchedAt: new Date().toISOString(),
+    empty: merged.size === 0
   };
   cached = payload;
   cachedAt = Date.now();
