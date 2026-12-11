@@ -1739,7 +1739,8 @@
     const readout = document.getElementById("headingReadout");
     if (dial) dial.style.transform = `rotate(${norm.toFixed(1)}deg)`;
     if (readout) readout.textContent = `${String(Math.round(norm)).padStart(3, "0")}° ${bearingToCardinal(norm)}`;
-    if (puckRotatorEl) puckRotatorEl.style.transform = `rotate(${norm.toFixed(1)}deg)`;
+    // Keep the MG wordmark upright at every heading; only the map and compass rotate.
+    if (puckRotatorEl) puckRotatorEl.style.transform = "rotate(0deg)";
   }
 
   function shortestAngleDelta(fromDeg, toDeg) {
