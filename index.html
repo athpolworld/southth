@@ -1382,6 +1382,23 @@
     .energy-route-note{margin:10px 0 0;color:#8b93a4;font:10px/1.5 Anuphan,sans-serif}
     @media(max-width:480px){.energy-route-panel{padding:10px}.energy-route-head{font-size:8px}.energy-route-metrics{margin-left:28px;gap:4px}.energy-route-metrics b{font-size:10px}}
 
+  .map-pane .maplibregl-ctrl-group{overflow:hidden;border:1px solid rgba(0,212,255,.48)!important;border-radius:12px!important;background:linear-gradient(155deg,rgba(19,26,37,.97),rgba(7,11,18,.97))!important;box-shadow:0 0 0 1px rgba(255,59,31,.12),0 8px 24px #0009,0 0 18px rgba(0,212,255,.14)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.map-pane .maplibregl-ctrl-group button{width:42px!important;height:42px!important;background:transparent!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.12)!important;color:#f4f7fb!important;filter:invert(1) brightness(1.8);transition:background .16s ease,transform .16s ease}
+.map-pane .maplibregl-ctrl-group button:last-child{border-bottom:0!important}
+.map-pane .maplibregl-ctrl-group button:hover{background:rgba(0,212,255,.16)!important}
+.map-pane .maplibregl-ctrl-group button:active{background:rgba(255,59,31,.22)!important;transform:scale(.96)}
+.map-pane .maplibregl-ctrl-attrib{background:rgba(9,13,20,.8)!important;color:#8996a8!important}
+.f1-checkpoint{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transform:translateY(-2px);-webkit-tap-highlight-color:transparent}
+.f1-checkpoint-core{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#eafaff;background:linear-gradient(145deg,#172536,#080d15);border:1.5px solid #00d4ff;font:800 11px "JetBrains Mono",monospace;box-shadow:0 0 0 3px #00d4ff20,0 0 17px #00d4ff80,0 4px 12px #000b;transform:rotate(45deg);transition:transform .2s ease,box-shadow .2s ease}
+.f1-checkpoint-core span{transform:rotate(-45deg)}
+.f1-checkpoint-label{padding:3px 7px;border:1px solid #00d4ff65;border-radius:5px;background:rgba(7,12,20,.94);color:#f4f8ff;font:700 9px Anuphan,sans-serif;white-space:nowrap;box-shadow:0 3px 10px #0009}
+.f1-checkpoint.start .f1-checkpoint-core{border-color:#00e676;box-shadow:0 0 0 3px #00e67620,0 0 18px #00e67680}
+.f1-checkpoint.active .f1-checkpoint-core{width:40px;height:40px;background:linear-gradient(145deg,#ff563b,#a91612);border:2px solid #fff;box-shadow:0 0 0 4px #ff3b1f30,0 0 25px #ff3b1f;animation:checkpointPulse 1.8s ease-in-out infinite}
+.f1-checkpoint.active .f1-checkpoint-label{border-color:#ff593f;background:#35130f;color:#fff}
+.f1-checkpoint.passed .f1-checkpoint-core{border-color:#00e676;color:#00e676;box-shadow:0 0 0 2px #00e67622,0 0 12px #00e67666}
+.f1-checkpoint.passed .f1-checkpoint-label{border-color:#00e67666}
+@keyframes checkpointPulse{0%,100%{box-shadow:0 0 0 3px #ff3b1f25,0 0 15px #ff3b1f88}50%{box-shadow:0 0 0 7px #ff3b1f12,0 0 27px #ff3b1f}}
+@media(max-width:920px){.map-pane .maplibregl-ctrl-group button{width:40px!important;height:40px!important}.f1-checkpoint-core{width:32px;height:32px}.f1-checkpoint-label{font-size:8px;padding:3px 6px}}
   </style>
 </head>
 <body>
@@ -2262,9 +2279,13 @@
       const currentItem = tripDays.find(d => d.day === activeDay) || tripDays[0];
       routeStops.forEach((stop, i) => {
         const el = document.createElement("div");
-        el.className = "f1-pin" + (i === 0 ? " start" : stop.id === currentItem.stop ? " active" : "");
-        el.textContent = String(i + 1);
-        el.title = `${stop.name} (${stop.day})`;
+        const isActive = stop.id === currentItem.stop;
+        const isStart = i === 0;
+        const isPassed = i < Math.max(0, activeDay - 1);
+        el.className = "f1-checkpoint" + (isStart ? " start" : "") + (isActive ? " active" : "") + (isPassed ? " passed" : "");
+        const shortName = ({ "กรุงเทพฯ":"BKK", "ประจวบคีรีขันธ์":"ประจวบ", "อ่าวคราม · สวี":"อ่าวคราม", "ระนอง":"ระนอง", "พังงา":"พังงา", "ภูเก็ต":"ภูเก็ต", "กระบี่":"กระบี่", "ตรัง":"ตรัง", "ประจวบคีรีขันธ์ · ขากลับ":"ประจวบ · กลับ", "กรุงเทพฯ · FINISH":"FINISH" })[stop.name] || stop.name;
+        el.innerHTML = '<span class="f1-checkpoint-core"><span>' + String(i + 1).padStart(2,"0") + '</span></span><span class="f1-checkpoint-label">' + shortName + '</span>';
+        el.title = String(i + 1).padStart(2,"0") + ' · ' + stop.name + ' (' + stop.day + ')';
 
         const popup = new maplibregl.Popup({ offset: 14, closeButton: false })
           .setHTML(`<strong>${String(i + 1).padStart(2, "0")} · ${stop.name}</strong><div style="color:#8b93a4">${stop.day}</div>`);
