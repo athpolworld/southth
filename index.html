@@ -2623,7 +2623,6 @@
       if(!previousTs)previousTs=ts;
       const dt=Math.min(34,ts-previousTs);previousTs=ts;
       const oldDistance=simDistanceKm;
-      const nextDistance=Math.min(metrics.total,oldDistance+speed*dt/1000);
       const nextCheckpoint=intermediate[simCheckpointIndex];
       const remainingToCheckpoint=nextCheckpoint?Math.max(0,nextCheckpoint.distance-oldDistance):Infinity;
       const approachFactor=nextCheckpoint?Math.max(.22,Math.min(1,remainingToCheckpoint/5)):1;
