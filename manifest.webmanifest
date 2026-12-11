@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "ATHPOL TRIP — SOUTHBOUND 27",
+  "short_name": "ATHPOL TRIP",
+  "description": "SOUTHBOUND 27 · F1-inspired trip planner",
+  "lang": "th",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090a0d",
+  "theme_color": "#090a0d",
+  "icons": [
+    {
+      "src": "/icons/athpol-trip.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
