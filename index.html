@@ -1550,9 +1550,39 @@
   .journey-footnote{margin:12px 2px 0;color:#778291;font:400 10px/1.5 "Anuphan",sans-serif}
   @media(max-width:600px){.journey-timeline-head h3{font-size:17px}.journey-day-main strong{font-size:15px}.journey-day-trigger{gap:9px;padding:12px 4px 12px 0}.journey-day-detail{margin-left:32px}.journey-stats b{font-size:12px}.journey-day-meta{font-size:10px}}
 
+  
+  /* F1 race-start loading screen */
+  .race-loader{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#080a0f;opacity:1;visibility:visible;transition:opacity .55s ease,visibility .55s ease}
+  .race-loader.is-done{opacity:0;visibility:hidden;pointer-events:none}
+  .race-loader-inner{width:min(440px,86vw);text-align:center}
+  .race-loader-brand{font:700 11px "JetBrains Mono",monospace;letter-spacing:.22em;color:#9ca7b5}
+  .race-loader-title{margin:18px 0 24px;font:700 clamp(22px,5vw,34px) "Space Grotesk",sans-serif;letter-spacing:.04em;color:#f5f7fa}
+  .race-lights{display:flex;justify-content:center;gap:12px;margin:0 auto 24px}
+  .race-light{width:19px;height:19px;border-radius:50%;background:#202630;border:2px solid #394352;box-shadow:inset 0 0 0 3px #080a0f}
+  .race-light.is-on{background:#ff3028;border-color:#ff665e;box-shadow:0 0 16px rgba(255,48,40,.7),inset 0 0 0 3px #080a0f}
+  .race-loader.is-released .race-light{background:#202630;border-color:#394352;box-shadow:none}
+  .race-loader-bar{height:3px;background:#202630;overflow:hidden}
+  .race-loader-progress{height:100%;width:0;background:#00d4ff;animation:raceLoad 2.15s cubic-bezier(.22,.7,.25,1) forwards}
+  .race-loader-status{margin-top:12px;color:#7e8998;font:10px "JetBrains Mono",monospace;letter-spacing:.12em}
+  @keyframes raceLoad{to{width:100%}}
+  .f1-checkpoint{transition:opacity .48s ease,transform .48s ease,filter .48s ease}
+  .f1-checkpoint.is-hidden{opacity:0!important;transform:scale(.68);filter:blur(3px);pointer-events:none}
+  .journey-day.is-scroll-focus .journey-day-trigger{background:linear-gradient(90deg,rgba(0,212,255,.09),transparent 72%)}
+  .journey-day.is-scroll-focus .journey-dot{box-shadow:0 0 0 5px rgba(0,212,255,.1),0 0 14px var(--day-color)}
+  @media(prefers-reduced-motion:reduce){.race-loader,.race-light,.race-loader-progress,.f1-checkpoint{animation:none!important;transition:none!important}}
+
   </style>
 </head>
 <body>
+<div class="race-loader" id="raceLoader" role="status" aria-live="polite">
+  <div class="race-loader-inner">
+    <div class="race-loader-brand">SOUTHBOUND 27 / RACE CONTROL</div>
+    <div class="race-loader-title">PREPARING THE GRID</div>
+    <div class="race-lights" aria-hidden="true"><i class="race-light" style="--light:0"></i><i class="race-light" style="--light:1"></i><i class="race-light" style="--light:2"></i><i class="race-light" style="--light:3"></i><i class="race-light" style="--light:4"></i></div>
+    <div class="race-loader-bar"><div class="race-loader-progress"></div></div>
+    <div class="race-loader-status" id="raceLoaderStatus">INITIALIZING MAP & ROUTE SYSTEM</div>
+  </div>
+</div>
 <div class="cockpit-shell">
   <!-- F1 Pit-Wall Top Status Bar -->
   <header class="pit-topbar">
@@ -1922,7 +1952,7 @@
 
   let activeDay = 1;
   // Day 01 is the initial active checkpoint; show only that selected pin on first load.
-  let hasCheckpointSelection = true;
+  let hasCheckpointSelection = false;
   let expandedTimelineDay = 1;
   let isSectorCardCollapsed = false;
   let isTimingTowerCollapsed = true;
@@ -2103,10 +2133,11 @@
       const isActive=(stopIds||[id]).includes(activeStopId);
       if(el){
         el.classList.toggle("active",isActive);
-        el.style.display=(hasCheckpointSelection&&isActive)?"":"none";
-        el.setAttribute("aria-hidden",String(!(hasCheckpointSelection&&isActive)));
+        el.classList.toggle("is-hidden",hasCheckpointSelection&&!isActive);
+        el.style.display="";
+        el.setAttribute("aria-hidden",String(hasCheckpointSelection&&!isActive));
       }
-      if(marker&&marker.getElement()!==el)marker.getElement().style.display=(hasCheckpointSelection&&isActive)?"":"none";
+      if(marker&&marker.getElement()!==el){marker.getElement().classList.toggle("is-hidden",hasCheckpointSelection&&!isActive);marker.getElement().style.display="";}
     });
   }
 
@@ -2380,8 +2411,9 @@
           ({"กรุงเทพฯ · START":"BKK","ประจวบคีรีขันธ์":"ประจวบ","บ้านตาโฮมสเตย์ · อ่าวคราม":"อ่าวคราม","ระนอง":"ระนอง","พังงา":"พังงา","เมืองภูเก็ต · Old Town":"ภูเก็ต","เมืองกระบี่":"กระบี่","เมืองตรัง":"ตรัง"}[stop.name]||stop.name);
         const el=document.createElement("div");
         el.className="f1-checkpoint"+(isStart?" start":"")+(isActive&&hasCheckpointSelection?" active":"")+(isPassed?" passed":"");
-        el.style.display=(hasCheckpointSelection&&isActive)?"":"none";
-        el.setAttribute("aria-hidden",String(!(hasCheckpointSelection&&isActive)));
+        el.classList.toggle("is-hidden",hasCheckpointSelection&&!isActive);
+        el.style.display="";
+        el.setAttribute("aria-hidden",String(hasCheckpointSelection&&!isActive));
         el.innerHTML='<span class="f1-checkpoint-core"><span>'+seq.join("/")+'</span></span><span class="f1-checkpoint-label">'+shortName+'</span>';
         el.title=group.stops.map((x,i)=>String(group.indexes[i]+1).padStart(2,"0")+" · "+x.name+" ("+x.day+")").join(" / ");
         el.dataset.stopId=stop.id;el.setAttribute("aria-label",el.title);
@@ -2414,6 +2446,7 @@
 
       mapReady = true;
       updateCompassHUD(mapInstance.getBearing());
+      hideRaceLoader("ROUTE SYSTEM READY");
       drawPinMarkers();
       mapInstance.resize();
       requestAnimationFrame(()=>{if(mapInstance&&mapReady){mapInstance.resize();fitFullTrip();}});
@@ -2431,10 +2464,9 @@
   function fitFullTrip() {
     if (!mapInstance || !mapReady || !window.maplibregl) return;
     stopSim(true);
-    // Keep the currently selected checkpoint visible; hide all non-active pins.
-    const selectedDay=tripDays.find(d=>d.day===activeDay)||tripDays[0];
-    hasCheckpointSelection=true;
-    updateActiveMarkers(selectedDay.stop);
+    // Initial/full-trip overview: show every destination pin together.
+    hasCheckpointSelection=false;
+    updateActiveMarkers(null);
     // Full-trip overview always places the MG vehicle at the true route start, never at the previous simulation endpoint.
     if(puckMarker && routeStops[0]?.coords) {
       puckMarker.setLngLat(routeStops[0].coords);
@@ -2542,17 +2574,18 @@
     if(!simActive){
       simActive=true;simDistanceKm=0;simCheckpointIndex=0;
       document.getElementById("fullTripBtn")?.classList.remove("active");
-      // Start the MG at Bangkok and reveal only the next destination pin.
+      // Race start: fade the overview pins away, then reveal the next checkpoint.
       puckMarker?.setLngLat(routeStops[0].coords);
       if(puckMarker)puckMarker.getElement().style.zIndex="100";
       hasCheckpointSelection=true;
+      updateActiveMarkers(null);
       const firstDestination=routeStops[1];
-      updateActiveMarkers(firstDestination?.id||null);
+      window.setTimeout(()=>{if(simActive)updateActiveMarkers(firstDestination?.id||null);},520);
       setStatus("START · SOUTHBOUND 27");
     }
     const checkpoints=routeStops.map((stop,i)=>({stop,index:i,distance:nearestRouteDistance(stop.coords,metrics)})).filter((x,i,a)=>i===0||x.distance>a[i-1].distance+0.5);
     const intermediate=checkpoints.slice(1,-1);
-    const speed=metrics.total/150; // Calm full-route preview: about 150 seconds.
+    const baseSpeed=metrics.total/150; // Full route preview ~150 sec before checkpoint easing.
     let previousTs=0;
     let lastCameraUpdate=0;
     const frame=ts=>{
@@ -2561,18 +2594,28 @@
       const oldDistance=simDistanceKm;
       const nextDistance=Math.min(metrics.total,oldDistance+speed*dt/1000);
       const nextCheckpoint=intermediate[simCheckpointIndex];
-      if(nextCheckpoint&&oldDistance<nextCheckpoint.distance&&nextDistance>=nextCheckpoint.distance){
+      const remainingToCheckpoint=nextCheckpoint?Math.max(0,nextCheckpoint.distance-oldDistance):Infinity;
+      const approachFactor=nextCheckpoint?Math.max(.22,Math.min(1,remainingToCheckpoint/5)):1;
+      const easedDistance=Math.min(metrics.total,oldDistance+baseSpeed*approachFactor*dt/1000);
+      if(nextCheckpoint&&oldDistance<nextCheckpoint.distance&&easedDistance>=nextCheckpoint.distance){
         simDistanceKm=nextCheckpoint.distance;
         const checkpointSample=sampleRouteDistance(simDistanceKm,metrics);
         puckMarker?.setLngLat(checkpointSample.coord);
         // One gentle camera settle per checkpoint; never restart easeTo every frame.
         mapInstance.easeTo({center:checkpointSample.coord,zoom:is3DMode?10.2:8.8,pitch:is3DMode?58:35,bearing:0,duration:900,essential:true});
         setStatus("CHECKPOINT "+String(nextCheckpoint.stop.day).padStart(2,"0")+" · "+nextCheckpoint.stop.name);
-        // Keep only the destination currently reached/selected visible; all other pins stay hidden.
-        updateActiveMarkers(nextCheckpoint.stop.id);
+        // Advance the itinerary and scroll its active lap into view as the MG reaches it.
+        const reachedDay=tripDays.find(d=>d.stop===nextCheckpoint.stop.id);
+        if(reachedDay){
+          selectDay(reachedDay.day,false);
+          const activeRow=document.querySelector('.journey-day[data-day="'+reachedDay.day+'"]');
+          activeRow?.scrollIntoView({behavior:"smooth",block:"center"});
+          activeRow?.classList.add("is-scroll-focus");
+          window.setTimeout(()=>activeRow?.classList.remove("is-scroll-focus"),1500);
+        } else updateActiveMarkers(nextCheckpoint.stop.id);
         simCheckpointIndex++;
         if(!simAutoMode){simRafId=null;simLastTs=0;updateDriveControls();return;}
-      } else simDistanceKm=nextDistance;
+      } else simDistanceKm=easedDistance;
       simProgress=simDistanceKm/metrics.total;
       const sample=sampleRouteDistance(simDistanceKm,metrics);
       puckMarker?.setLngLat(sample.coord);
@@ -2834,8 +2877,22 @@
 
 
 
+  function hideRaceLoader(statusText="SYSTEM READY") {
+    const loader=document.getElementById("raceLoader");
+    const status=document.getElementById("raceLoaderStatus");
+    if(status)status.textContent=statusText;
+    if(!loader)return;
+    loader.classList.add("is-released");
+    window.setTimeout(()=>loader.classList.add("is-done"),260);
+    window.setTimeout(()=>loader.remove(),1000);
+  }
+  window.addEventListener("load",()=>window.setTimeout(()=>hideRaceLoader("RACE CONTROL READY"),3200),{once:true});
+  window.setTimeout(()=>hideRaceLoader("MAP FALLBACK MODE"),10000);
+
   function initMap() {
     if (!window.maplibregl) {
+      hideRaceLoader("MAP UNAVAILABLE · BASIC MODE");
+
       setStatus("กำลังแสดงโหมดจุดหมายและนำทาง (MapLibre ไม่พร้อมใช้งาน)", true);
       return;
     }
