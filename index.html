@@ -1493,7 +1493,7 @@
           <label for="evBatteryLevel">แบตเตอรี่ปัจจุบัน (%)</label>
           <input id="evBatteryLevel" type="number" min="20" max="100" value="100" inputmode="numeric">
           <strong id="evAvailableRange">ระยะทางวางแผนได้ประมาณ 368 กม. (คงเหลือสำรอง 20%)</strong>
-          <button class="map-pin-action" id="refreshEvStationsBtn" type="button">อัปเดตสถานีชาร์จบนแผนที่</button>
+          <button class="map-pin-action primary" id="updateTripMapBtn" type="button">อัปเดตตำแหน่งและสถานีบนแผนที่</button><p class="pin-note thai" id="evUpdateStatus" aria-live="polite">กดปุ่มนี้เพียงจุดเดียวเพื่ออัปเดต GPS หมุดปัจจุบัน และสถานีชาร์จ</p>
         </div>
         <div id="evStationList" class="ev-station-list"><p class="thai">กำลังเตรียมรายการสถานีชาร์จ…</p></div>
         <p class="pin-note thai">ข้อมูลตำแหน่งจาก OpenStreetMap อาจไม่ครบหรือไม่ใช่สถานะหัวชาร์จแบบเรียลไทม์ กรุณาตรวจสอบหัวชาร์จและสถานะกับผู้ให้บริการก่อนเดินทาง</p>
@@ -1533,13 +1533,11 @@
             <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
             <span>จำลองขับ</span>
           </button>
-          <button class="hud-btn" id="locateBtn" type="button" title="ตำแหน่งปัจจุบันของฉัน">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-          </button>
+          
         </div>
       </div>
 
-      <div class="map-pin-tools"><button class="map-pin-action" id="pinCurrentLocationBtn" type="button">ปักหมุดตำแหน่งปัจจุบัน</button><button class="map-pin-action primary" id="addMapPinBtn" type="button">+ เพิ่ม Map Pin</button><button class="map-pin-action" id="quickUpdateBtn" type="button">Quick Update</button></div>
+      <div class="map-pin-tools"><button class="map-pin-action primary" id="addMapPinBtn" type="button">+ เพิ่ม Map Pin</button><button class="map-pin-action" id="quickUpdateBtn" type="button">Quick Update</button></div>
       <section class="map-pin-panel" id="mapPinPanel"><h3>เพิ่มจุดบนแผนที่</h3><form id="mapPinForm">
       <label>ชื่อสถานที่</label><input id="pinName" maxlength="90" required>
       <label>ประเภท</label><select id="pinCategory"><option value="food">อาหาร</option><option value="attraction">สถานที่เที่ยว</option><option value="charging">ชาร์จ EV</option><option value="stay">ที่พัก</option><option value="other">อื่น ๆ</option></select>
@@ -1719,6 +1717,7 @@
   let evStationMarkers = [];
   let evStations = [];
   let evStationsLoaded = false;
+  let evLoadPromise = null;
   let stayMarkers = [];
 
   function setStatus(msg, isError = false) {
@@ -2515,55 +2514,40 @@
       sockets:Object.entries(tags).filter(([k])=>k.startsWith("socket:")&&!k.endsWith(":output")).map(([k,v])=>k.replace("socket:","")+": "+v).join(", ")
     };
   }
-  async function queryOverpass(endpoint,query) {
-    const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),35000);
-    try{
-      const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:new URLSearchParams({data:query}),signal:controller.signal,cache:"no-store"});
-      if(!response.ok)throw new Error("HTTP "+response.status);
-      const data=await response.json();
-      if(!Array.isArray(data.elements))throw new Error("Invalid Overpass response");
-      return data.elements;
-    }finally{clearTimeout(timer);}
-  }
   async function loadEvStations(force=false) {
-    if(evStationsLoaded&&!force){renderEvStations();return;}
+    if(evLoadPromise)return evLoadPromise;
+    if(evStationsLoaded&&!force){renderEvStations();return Promise.resolve(evStations);}
     const status=document.getElementById("evDataStatus"),list=document.getElementById("evStationList");
-    if(status)status.textContent="กำลังค้นหาสถานีชาร์จจากหลายเซิร์ฟเวอร์…";
-    if(list)list.innerHTML='<p class="thai">กำลังค้นหาสถานีชาร์จตามแนวเส้นทางทั้งหมด…</p>';
-    const box=routeCorridor;
-    const queries=[
-      `[out:json][timeout:35];(nwr["amenity"="charging_station"](${box.south},${box.west},${box.north},${box.east}););out center tags;`,
-      `[out:json][timeout:35];(nwr["amenity"="charging_station"](${box.south},${box.west},${box.north},${box.east});nwr["man_made"="charge_point"](${box.south},${box.west},${box.north},${box.east}););out center tags;`
-    ];
-    let lastError=null, elements=[];
-    for(const query of queries){
-      let querySucceeded=false;
-      for(const endpoint of overpassEndpoints){
-        try{
-          elements=await queryOverpass(endpoint,query);
-          querySucceeded=true;
-          if(elements.length)break;
-        }catch(err){lastError=err;}
+    if(status)status.textContent="กำลังค้นหาสถานีชาร์จตามแนวเส้นทาง…";
+    if(list)list.innerHTML='<p class="thai">กำลังค้นหาสถานีชาร์จจากฐานข้อมูลแผนที่…</p>';
+    evLoadPromise=(async()=>{
+      try {
+        const response=await fetch("/api/ev-stations",{method:"GET",headers:{"Accept":"application/json"},cache:"no-store"});
+        const data=await response.json();
+        if(!response.ok||!data.ok||!Array.isArray(data.elements)) {
+          const detail=Array.isArray(data.details)?data.details.join(" · "):data.error||("HTTP "+response.status);
+          throw new Error(detail);
+        }
+        const unique=new Map();
+        data.elements.map(normalizeEvElement).filter(Boolean).forEach(st=>unique.set(st.id,st));
+        evStations=Array.from(unique.values());
+        evStationsLoaded=true;
+        renderEvStations();
+        const sourceCount=(data.sources||[]).length;
+        if(status)status.textContent=evStations.length
+          ? `อัปเดตแล้ว ${evStations.length} สถานี · สำเร็จจาก ${sourceCount} แหล่งข้อมูล`
+          : "เชื่อมต่อฐานข้อมูลสำเร็จ แต่ยังไม่มีข้อมูลสถานีในแนวเส้นทาง";
+        return evStations;
+      } catch(err) {
+        evStationsLoaded=false;
+        if(status)status.textContent="อัปเดตสถานีไม่สำเร็จ · "+String(err.message||err).slice(0,140);
+        if(list)list.innerHTML='<p class="thai">ยังดึงข้อมูลสถานีไม่ได้ กรุณาลองอัปเดตอีกครั้งภายหลัง ข้อมูลเดิมและหมุดเดิมยังอยู่</p><a class="mini-link accent" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=EV+charging+stations+Thailand+Prachuap+Chumphon+Ranong+Phang+Nga+Phuket+Krabi+Trang">เปิดค้นหาสถานีชาร์จตามเส้นทางใน Google Maps</a>';
+        throw err;
       }
-      if(elements.length)break;
-      if(!querySucceeded)continue;
-    }
-    if(!elements.length&&lastError){
-      if(status)status.textContent="เซิร์ฟเวอร์แผนที่ไม่ตอบสนอง · กดค้นหาอีกครั้งได้";
-      if(list)list.innerHTML='<p class="thai">เชื่อมต่อฐานข้อมูลสถานีชาร์จไม่ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง หรือเปิดค้นหาสถานีตามเส้นทางใน Google Maps</p><a class="mini-link accent" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=EV+charging+stations+Thailand+Prachuap+Chumphon+Ranong+Phang+Nga+Phuket+Krabi+Trang">ค้นหาสถานีชาร์จบน Google Maps</a>';
-      evStationsLoaded=false;
-      return;
-    }
-    const unique=new Map();
-    elements.map(normalizeEvElement).filter(Boolean).forEach(st=>unique.set(st.id,st));
-    evStations=Array.from(unique.values());
-    evStationsLoaded=true;
-    renderEvStations();
-    if(!evStations.length&&list){
-      const link=document.createElement("a");link.className="mini-link accent";link.target="_blank";link.rel="noopener";link.textContent="ค้นหาสถานีชาร์จตามเส้นทางใน Google Maps";link.href="https://www.google.com/maps/search/?api=1&query=EV+charging+stations+Thailand+Prachuap+Chumphon+Ranong+Phang+Nga+Phuket+Krabi+Trang";list.appendChild(link);
-    }
+    })();
+    try{return await evLoadPromise;}finally{evLoadPromise=null;}
   }
+
   function updateMapForTab(tab) {
     if(!mapInstance||!mapReady)return;
     const full=document.getElementById("full-trip-src");
@@ -2583,7 +2567,7 @@
       mapInstance.flyTo({center:[99.2470,10.2100],zoom:12,duration:650});
     } else {
       stayMarkers.forEach(m=>m.getElement().style.display="none");
-      if(tab==="ev")loadEvStations();
+      if(tab==="ev") { if(evStationsLoaded)renderEvStations(); else { const status=document.getElementById("evDataStatus"); if(status)status.textContent="กดปุ่มอัปเดตตำแหน่งและสถานีบนแผนที่เพื่อค้นหาข้อมูล"; } }
       else {
         const item=tripDays.find(d=>d.day===activeDay)||tripDays[0],stop=routeStops.find(x=>x.id===item.stop);
         if(stop)mapInstance.flyTo({center:stop.coords,zoom:8.2,duration:650});
@@ -2591,6 +2575,60 @@
     }
     scheduleMapResize();
   }
+  let tripMapUpdateInProgress=false;
+  async function updateTripMapData() {
+    if(tripMapUpdateInProgress)return;
+    tripMapUpdateInProgress=true;
+    const button=document.getElementById("updateTripMapBtn");
+    const label=document.getElementById("evUpdateStatus");
+    if(button){button.disabled=true;button.textContent="กำลังอัปเดตตำแหน่งและสถานี…";}
+    if(label)label.textContent="กำลังขอตำแหน่ง GPS และค้นหาสถานีชาร์จ";
+    const finish=()=>{
+      tripMapUpdateInProgress=false;
+      if(button){button.disabled=false;button.textContent="อัปเดตตำแหน่งและสถานีบนแผนที่";}
+    };
+    const refreshStations=async()=>{
+      try {
+        await loadEvStations(true);
+        if(label)label.textContent="อัปเดตสถานีชาร์จแล้ว · ใช้ตำแหน่งล่าสุดในการเรียงระยะ";
+      } catch(err) {
+        if(label)label.textContent="ค้นหาสถานีไม่สำเร็จ · "+String(err.message||err).slice(0,100);
+      } finally {finish();}
+    };
+    if(!navigator.geolocation || !window.isSecureContext) {
+      if(label)label.textContent="GPS ใช้ไม่ได้ในเบราว์เซอร์นี้ · ค้นหาสถานีจากจุดเริ่มต้นกรุงเทพฯ แทน";
+      await refreshStations();
+      return;
+    }
+    // Call geolocation synchronously from this single button click so the browser can show permission UI.
+    navigator.geolocation.getCurrentPosition(async pos=>{
+      const lat=Number(pos.coords.latitude),lon=Number(pos.coords.longitude);
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)){await refreshStations();return;}
+      currentPosition={lat,lon};
+      if(mapInstance&&mapReady){
+        try{puckMarker?.setLngLat([lon,lat]);mapInstance.flyTo({center:[lon,lat],zoom:12.5,pitch:35,duration:850});}catch(_){}
+      }
+      const currentId="southbound27-current-location";
+      const existing=pins.find(p=>p.id===currentId);
+      const currentPin={id:currentId,name:"ตำแหน่งปัจจุบัน",category:"other",lat,lng:lon,note:"GPS · อัปเดต "+new Date().toLocaleString("th-TH")};
+      if(existing)Object.assign(existing,currentPin);else pins.push(currentPin);
+      savePins();
+      hideLocationHelp();
+      if(label)label.textContent="อัปเดต GPS แล้ว · ความแม่นยำประมาณ "+Math.round(pos.coords.accuracy||0)+" ม. · กำลังค้นหาสถานี";
+      await refreshStations();
+    },async err=>{
+      const message=err?.code===1
+        ?"Location ถูกบล็อก · เปิดสิทธิ์เว็บไซต์เป็น Allow แล้วกดปุ่มนี้อีกครั้ง"
+        :err?.code===2
+        ?"GPS ยังหาตำแหน่งไม่ได้ · ค้นหาสถานีจากจุดเริ่มต้นกรุงเทพฯ แทน"
+        :"GPS ใช้เวลานานเกินไป · ค้นหาสถานีจากจุดเริ่มต้นกรุงเทพฯ แทน";
+      if(label)label.textContent=message;
+      if(err?.code===1)showLocationHelp(message);
+      await refreshStations();
+    },{enableHighAccuracy:false,timeout:15000,maximumAge:60000});
+  }
+  document.getElementById("updateTripMapBtn")?.addEventListener("click",updateTripMapData);
+
   function pinCurrentLocation() {
     locateUser(position => {
       const name="ตำแหน่งปัจจุบัน";
@@ -2693,9 +2731,7 @@
     }
   }
   document.getElementById("addMapPinBtn")?.addEventListener("click",()=>document.getElementById("mapPinPanel").classList.add("open"));
-  document.getElementById("pinCurrentLocationBtn")?.addEventListener("click",pinCurrentLocation);
-  document.getElementById("evBatteryLevel")?.addEventListener("input",updateEvRange);
-  document.getElementById("refreshEvStationsBtn")?.addEventListener("click",()=>loadEvStations(true));
+  document.getElementById("evBatteryLevel")?.addEventListener("input",()=>{updateEvRange();if(evStationsLoaded)renderEvStations();});
   document.getElementById("quickUpdateBtn")?.addEventListener("click",()=>{document.getElementById("mapPinPanel").classList.add("open");document.getElementById("pinName").focus();});
   document.getElementById("pinCloseBtn")?.addEventListener("click",()=>document.getElementById("mapPinPanel").classList.remove("open"));
   document.getElementById("mapPinList")?.addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;pins=pins.filter(p=>p.id!==b.dataset.del);savePins();});
@@ -2736,8 +2772,8 @@
   document.getElementById("fullTripBtn")?.addEventListener("click", fitFullTrip);
   document.getElementById("nav3dBtn")?.addEventListener("click", toggle3D);
   document.getElementById("simDriveBtn")?.addEventListener("click", toggleSimDrive);
-  document.getElementById("locateBtn")?.addEventListener("click", () => locateUser());
-  document.getElementById("locationRetryBtn")?.addEventListener("click", () => { hideLocationHelp(); locateUser(); });
+
+  document.getElementById("locationRetryBtn")?.addEventListener("click", () => { hideLocationHelp(); updateTripMapData(); });
   document.getElementById("locationCheckBtn")?.addEventListener("click", async () => {
     const state=await checkLocationPermission();
     if(state==="denied") {
@@ -2746,7 +2782,7 @@
       return;
     }
     hideLocationHelp();
-    locateUser();
+    updateTripMapData();
   });
   document.getElementById("locationInlineAction")?.addEventListener("click", async () => {
     const state=await checkLocationPermission();
@@ -2755,7 +2791,7 @@
       return;
     }
     hideLocationNotice();
-    locateUser();
+    updateTripMapData();
   });
   const refreshLocationPermission = async () => {
     const state=await checkLocationPermission();
