@@ -2682,19 +2682,30 @@
     hideLocationHelp();
     locateUser();
   });
-  document.getElementById("locationInlineAction")?.addEventListener("click", () => { hideLocationNotice(); locateUser(); });
+  document.getElementById("locationInlineAction")?.addEventListener("click", async () => {
+    const state=await checkLocationPermission();
+    if(state==="denied") {
+      showLocationHelp("สิทธิ์ Location ยังถูกบล็อกอยู่ กรุณาเปิดการตั้งค่าเว็บไซต์ > Permissions > Location > Allow แล้วกลับมากดตรวจสอบอีกครั้ง");
+      return;
+    }
+    hideLocationNotice();
+    locateUser();
+  });
   const refreshLocationPermission = async () => {
     const state=await checkLocationPermission();
+    const action=document.getElementById("locationInlineAction");
     if(state==="granted") {
+      if(action)action.textContent="อัปเดตตอนนี้";
       showLocationNotice("เปิดสิทธิ์ Location แล้ว · กดเพื่ออัปเดตตำแหน่งปัจจุบัน");
       if(document.getElementById("locationHelp")?.classList.contains("open")) {
         showLocationHelp("ตรวจพบว่าอนุญาต Location แล้ว กด “ตรวจสอบสิทธิ์และอัปเดตตำแหน่ง” เพื่อดึงพิกัดล่าสุด");
       }
     } else if(state==="denied") {
-      showLocationNotice("Location ยังถูกบล็อก · แตะเพื่อดูวิธีเปิดสิทธิ์");
-      const action=document.getElementById("locationInlineAction");
       if(action)action.textContent="วิธีแก้";
-      action?.addEventListener("click",()=>{showLocationHelp("สิทธิ์ Location ยังถูกบล็อก กรุณาเปลี่ยนเป็น Allow ในการตั้งค่าเว็บไซต์");},{once:true});
+      showLocationNotice("Location ยังถูกบล็อก · แตะเพื่อดูวิธีเปิดสิทธิ์");
+    } else {
+      if(action)action.textContent="ลองอีกครั้ง";
+      showLocationNotice("ตรวจสอบสิทธิ์ Location อีกครั้งได้");
     }
   };
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshLocationPermission();});
