@@ -2084,6 +2084,19 @@
           data: { type: "Feature", geometry: { type: "LineString", coordinates: fullTripCoords } }
         });
       }
+      if (!mapInstance.getLayer("full-trip-casing")) {
+        mapInstance.addLayer({
+          id: "full-trip-casing",
+          type: "line",
+          source: "full-trip-src",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": "#04121c",
+            "line-width": ["interpolate", ["linear"], ["zoom"], 4, 5, 10, 13],
+            "line-opacity": 0.96
+          }
+        });
+      }
       if (!mapInstance.getLayer("full-trip-glow")) {
         mapInstance.addLayer({
           id: "full-trip-glow",
@@ -2091,9 +2104,9 @@
           source: "full-trip-src",
           paint: {
             "line-color": "#00d4ff",
-            "line-width": 8,
-            "line-opacity": 0.24,
-            "line-blur": 4
+            "line-width": ["interpolate", ["linear"], ["zoom"], 4, 8, 10, 19],
+            "line-opacity": 0.42,
+            "line-blur": 5
           }
         });
       }
@@ -2105,8 +2118,23 @@
           layout: { "line-cap": "round", "line-join": "round" },
           paint: {
             "line-color": "#00d4ff",
-            "line-width": 3.4,
-            "line-opacity": 0.94
+            "line-width": ["interpolate", ["linear"], ["zoom"], 4, 2.2, 10, 4.2],
+            "line-opacity": 1
+          }
+        });
+      }
+
+      if (!mapInstance.getLayer("full-trip-highlight")) {
+        mapInstance.addLayer({
+          id: "full-trip-highlight",
+          type: "line",
+          source: "full-trip-src",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": "#e8fbff",
+            "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.45, 10, 1.05],
+            "line-opacity": 0.82,
+            "line-blur": 0.25
           }
         });
       }
