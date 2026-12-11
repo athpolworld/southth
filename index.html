@@ -2410,6 +2410,8 @@
   }
   function normalizeEvElement(el) {
     const tags=el.tags||{};
+    const label=[tags.name,tags["name:en"],tags.brand,tags.operator].filter(Boolean).join(" ").toLowerCase();
+    if(tags.motorcar==="no"||tags.access==="private"||/phone charging|mobile phone|โทรศัพท์/.test(label))return null;
     const lat=Number(el.lat??el.center?.lat),lon=Number(el.lon??el.center?.lon);
     if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;
     return {
@@ -2675,7 +2677,7 @@
     const state=await checkLocationPermission();
     if(state==="denied") {
       setStatus("Location ยังถูกบล็อก · เปิดสิทธิ์ในตั้งค่าเว็บไซต์ก่อน",true);
-      showLocationHelp("ยังไม่สามารถขอ GPS ซ้ำได้ เพราะเบราว์เซอร์จำสถานะ Block ไว้ ให้เปลี่ยน Location เป็น Allow แล้วกลับมากดปุ่มนี้อีกครั้ง");
+      showLocationHelp("ยังไม่สามารถขอ GPS ซ้ำได้ เพราะเบราว์เซอร์จำสถานะ Block ไว้ ให้เปลี่ยน Location เป็น Allow แล้วกลับมากดปุ่ม “อัปเดตตำแหน่งและสถานีบนแผนที่” อีกครั้ง");
       return;
     }
     hideLocationHelp();
