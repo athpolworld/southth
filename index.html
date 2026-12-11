@@ -1019,7 +1019,9 @@
       background: #07090d;
       overflow: hidden;
     }
-    #map { width: 100%; height: 100%; min-height: 360px; }
+    #map { width: 100%; height: 100%; min-height: 360px; position: relative; }
+    .nav-fixed-puck{position:absolute;z-index:120;left:50%;top:50%;width:48px;height:48px;transform:translate(-50%,-50%);display:none;place-items:center;pointer-events:none;filter:drop-shadow(0 0 12px rgba(0,212,255,.55))}
+    .nav-fixed-puck .nav-puck{position:relative!important;inset:auto!important;transform:none!important;opacity:1!important}
 
     /* Floating Map HUD */
     .map-hud-top {
@@ -2050,6 +2052,25 @@
   let markerRefs = [];
   let puckMarker = null;
   let puckRotatorEl = null;
+  let fixedNavPuckEl = null;
+  function setNavPuckFollowMode(enabled) {
+    const mapEl=document.getElementById("map");
+    if(!mapEl||!puckMarker)return;
+    if(enabled){
+      if(!fixedNavPuckEl){
+        fixedNavPuckEl=document.createElement("div");
+        fixedNavPuckEl.className="nav-fixed-puck";
+        fixedNavPuckEl.setAttribute("aria-hidden","true");
+        fixedNavPuckEl.appendChild(puckMarker.getElement().cloneNode(true));
+        mapEl.appendChild(fixedNavPuckEl);
+      }
+      fixedNavPuckEl.style.display="grid";
+      puckMarker.getElement().style.opacity="0";
+    } else {
+      if(fixedNavPuckEl)fixedNavPuckEl.style.display="none";
+      puckMarker.getElement().style.opacity="1";
+    }
+  }
   let is3DMode = false;
   let simRafId = null;
   let simLastTs = 0;
@@ -2648,7 +2669,7 @@
   function stopSim(reset=false) {
     if(simRafId!==null){cancelAnimationFrame(simRafId);simRafId=null;}
     simLastTs=0;
-    if(reset){simActive=false;simDistanceKm=0;simProgress=0;simCheckpointIndex=0;}
+    if(reset){simActive=false;simDistanceKm=0;simProgress=0;simCheckpointIndex=0;setNavPuckFollowMode(false);}
     updateDriveControls();
   }
   function buildRouteMetrics() {
@@ -2679,6 +2700,7 @@
     const metrics=buildRouteMetrics();
     if(!simActive){
       simActive=true;simDistanceKm=0;simCheckpointIndex=0;
+      setNavPuckFollowMode(true);
       document.getElementById("fullTripBtn")?.classList.remove("active");
       // Race start: fade the overview pins away, then reveal the next checkpoint.
       puckMarker?.setLngLat(routeStops[0].coords);
@@ -2723,10 +2745,9 @@
       } else simDistanceKm=easedDistance;
       simProgress=simDistanceKm/metrics.total;
       const sample=sampleRouteDistance(simDistanceKm,metrics);
-      puckMarker?.setLngLat(sample.coord);
-      // Keep north-up and move the camera with setCenter at the animation frame rate.
-      // This avoids competing easeTo animations, rapid heading swings and motion sickness.
-      if(ts-lastCameraUpdate>=32){
+      // Keep the vehicle symbol fixed at the viewport center; the map follows its true route coordinate.
+      // This avoids visual marker jitter while preserving the exact geographic position at map center.
+      if(ts-lastCameraUpdate>=16){
         try{mapInstance.setCenter(sample.coord);}catch(_){}
         lastCameraUpdate=ts;
       }
