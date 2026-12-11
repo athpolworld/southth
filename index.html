@@ -1409,6 +1409,14 @@
     .drive-auto.active .drive-auto-dot{background:#00e5ff;box-shadow:0 0 9px #00dfff}
     @media(max-width:920px){.drive-control{gap:4px;padding:3px}.drive-control .hud-btn{min-height:34px;padding:0 8px;font-size:10px}.drive-control .drive-auto{padding:0 8px}}
 
+  
+/* Stable MG vehicle marker: always above route and checkpoints */
+#map .maplibregl-marker:has(.nav-puck){z-index:30!important}
+.nav-puck{width:48px!important;height:48px!important;min-width:48px;min-height:48px;border:2px solid #00d4ff!important;background:radial-gradient(circle,#123344 0%,#07121c 72%)!important;box-shadow:0 0 0 5px #00d4ff22,0 0 26px #00d4ffb0!important;display:grid!important;place-items:center!important;opacity:1!important;visibility:visible!important}
+.nav-puck .mg-emblem-rotator{width:36px!important;height:36px!important;display:grid!important;place-items:center!important;transform:rotate(0deg)!important}
+.nav-puck .mg-emblem-rotator img{display:none!important}
+.nav-puck .mg-emblem-rotator::after{content:"MG";display:grid;place-items:center;width:32px;height:32px;clip-path:polygon(28% 0,72% 0,100% 28%,100% 72%,72% 100%,28% 100%,0 72%,0 28%);background:#f5fbff;color:#111923;font:800 13px/1 "Space Grotesk",sans-serif;letter-spacing:-1px}
+
   </style>
 </head>
 <body>
@@ -2347,9 +2355,11 @@
       puckRotatorEl.innerHTML = '<img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20122.88%20122.88%22%3E%3Cg%20fill%3D%22white%22%3E%3Cpath%20d%3D%22M88.53%2C0H34.91L0%2C34.91v53.2l34.63%2C34.77h53.34l34.91-34.91V34.63z%20M112.27%2C83.22l-29.04%2C29.04H39.66L10.61%2C83.36V39.66l29.04-28.9h44.13l28.49%2C28.63V83.22z%22%2F%3E%3Cpath%20d%3D%22M35.35%2C47.48l-7.4-15.08L16.92%2C42.73v37l10.61%2C10.75V54.46l9.22%2C20.53l10.47-27.37v57.39h11.73V17.59H46.52z%20M67.15%2C17.59v87.41h13.41l25.41-25.27V61.3H86.42v10.61h7.26c1.96-.28%202.09%2C1.96.7%2C3.63-1.4%2C1.68-15.5%2C15.5-15.5%2C15.5V31.56l16.48%2C17.17v4.19h10.61v-9.77L80.83%2C17.59z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="MG" width="27" height="27">';
       puckEl.appendChild(puckRotatorEl);
 
-      puckMarker = new maplibregl.Marker({ element: puckEl })
+      puckEl.style.zIndex = "30";
+      puckMarker = new maplibregl.Marker({ element: puckEl, anchor: "center" })
         .setLngLat(fullTripCoords[0] || routeStops[0].coords)
         .addTo(mapInstance);
+      try { puckMarker.getElement().style.zIndex = "30"; } catch (_) {}
 
       mapReady = true;
       updateCompassHUD(mapInstance.getBearing());
@@ -2461,29 +2471,35 @@
     if(!simActive){simActive=true;simDistanceKm=0;simCheckpointIndex=0;document.getElementById("fullTripBtn")?.classList.remove("active");setStatus("START · SOUTHBOUND 27");}
     const checkpoints=routeStops.map((stop,i)=>({stop,index:i,distance:nearestRouteDistance(stop.coords,metrics)})).filter((x,i,a)=>i===0||x.distance>a[i-1].distance+0.5);
     const intermediate=checkpoints.slice(1,-1);
-    const speed=metrics.total/42; // Full route animation duration: about 42 seconds.
+    const speed=metrics.total/150; // Calm full-route preview: about 150 seconds.
     let previousTs=0;
+    let lastCameraUpdate=0;
     const frame=ts=>{
       if(!previousTs)previousTs=ts;
-      const dt=Math.min(50,ts-previousTs);previousTs=ts;
+      const dt=Math.min(34,ts-previousTs);previousTs=ts;
       const oldDistance=simDistanceKm;
       const nextDistance=Math.min(metrics.total,oldDistance+speed*dt/1000);
       const nextCheckpoint=intermediate[simCheckpointIndex];
       if(nextCheckpoint&&oldDistance<nextCheckpoint.distance&&nextDistance>=nextCheckpoint.distance){
         simDistanceKm=nextCheckpoint.distance;
-        const sample=sampleRouteDistance(simDistanceKm,metrics);
-        puckMarker?.setLngLat(sample.coord);
-        mapInstance.easeTo({center:sample.coord,zoom:is3DMode?11.5:9.8,pitch:is3DMode?62:42,bearing:simLastBearing,duration:450});
+        const checkpointSample=sampleRouteDistance(simDistanceKm,metrics);
+        puckMarker?.setLngLat(checkpointSample.coord);
+        // One gentle camera settle per checkpoint; never restart easeTo every frame.
+        mapInstance.easeTo({center:checkpointSample.coord,zoom:is3DMode?10.2:8.8,pitch:is3DMode?58:35,bearing:0,duration:900,essential:true});
         setStatus("CHECKPOINT "+String(nextCheckpoint.stop.day).padStart(2,"0")+" · "+nextCheckpoint.stop.name);
         simCheckpointIndex++;
         if(!simAutoMode){simRafId=null;simLastTs=0;updateDriveControls();return;}
       } else simDistanceKm=nextDistance;
       simProgress=simDistanceKm/metrics.total;
       const sample=sampleRouteDistance(simDistanceKm,metrics);
-      simLastBearing+=shortestAngleDelta(simLastBearing,sample.bearing)*Math.min(1,dt/360);
       puckMarker?.setLngLat(sample.coord);
-      updateCompassHUD(simLastBearing);
-      try{mapInstance.easeTo({center:sample.coord,zoom:is3DMode?11.5:9.8,pitch:is3DMode?62:42,bearing:simLastBearing,duration:Math.max(70,dt*1.1),easing:t=>t});}catch(_){}
+      // Keep north-up and move the camera with setCenter at the animation frame rate.
+      // This avoids competing easeTo animations, rapid heading swings and motion sickness.
+      if(ts-lastCameraUpdate>=32){
+        try{mapInstance.setCenter(sample.coord);}catch(_){}
+        lastCameraUpdate=ts;
+      }
+      updateCompassHUD(0);
       if(simDistanceKm>=metrics.total){stopSim(true);setStatus("FINISH · ถึงกรุงเทพฯ แล้ว · SOUTHBOUND 27");fitFullTrip();return;}
       simRafId=requestAnimationFrame(frame);
     };
