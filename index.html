@@ -1500,6 +1500,17 @@
     .tr-status-note{font-size:13px}
     #liveClock{min-width:0;font-size:10px;padding:6px 8px}
   }
+  /* Compact itinerary disclosure and restrained road-following route styling */
+  .tower-toggle-wide{width:100%;min-height:58px;padding:11px 14px;display:grid;grid-template-columns:1fr auto 18px;align-items:center;gap:12px;text-align:left;border:1px solid rgba(0,212,255,.26);background:linear-gradient(100deg,rgba(0,212,255,.07),rgba(17,21,29,.96) 42%);border-radius:10px;color:#f3f7fc}
+  .tower-toggle-main{font:700 15px/1.3 Anuphan,sans-serif}
+  .tower-toggle-main b{margin-left:6px;color:#00d4ff;font:700 12px "JetBrains Mono",monospace}
+  .tower-toggle-hint{font:500 11px/1.4 Anuphan,sans-serif;color:#929baa;text-align:right}
+  .tower-toggle-wide svg{width:17px;height:17px;fill:none;stroke:#00d4ff;stroke-width:2;transition:transform .2s}
+  .tower-toggle-wide[aria-expanded="true"] svg{transform:rotate(180deg)}
+  #timingTowerBody[hidden]{display:none!important}
+  .timing-tower{border:0!important;background:transparent!important;border-radius:0!important;overflow:visible!important}
+  .tower-row:first-child{border-top:1px solid rgba(255,255,255,.1)}
+  @media(max-width:600px){.tower-toggle-wide{grid-template-columns:1fr 18px;gap:4px 10px}.tower-toggle-hint{grid-column:1;text-align:left}.tower-toggle-wide svg{grid-column:2;grid-row:1/3}}
   </style>
 </head>
 <body>
@@ -1564,14 +1575,12 @@
 
         <!-- Expanded F1 Timing Tower (Shows Stay & Status Details for Every Day) -->
         <div class="timing-tower" id="timingTower">
-          <div class="tower-head">
-            <span>PIT-WALL TIMING TOWER · FULL 10-DAY TELEMETRY</span>
-            <button class="tower-toggle" id="toggleTowerBtn" type="button" aria-expanded="true" aria-controls="timingTowerBody">
-              <span id="towerToggleLabel">พับรายการ</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
-          </div>
-          <div id="timingTowerBody"></div>
+          <button class="tower-toggle tower-toggle-wide" id="toggleTowerBtn" type="button" aria-expanded="false" aria-controls="timingTowerBody">
+            <span class="tower-toggle-main">กำหนดการเดินทาง <b>10 วัน</b></span>
+            <span class="tower-toggle-hint" id="towerToggleLabel">แตะเพื่อดูรายละเอียดทั้งหมด</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="timingTowerBody" hidden></div>
         </div>
       </section>
 
@@ -1886,7 +1895,7 @@
 
   let activeDay = 1;
   let isSectorCardCollapsed = false;
-  let isTimingTowerCollapsed = false;
+  let isTimingTowerCollapsed = true;
   let mapInstance = null;
   let mapReady = false;
   let fullTripCoords = routeStops.map(s => s.coords);
@@ -2143,10 +2152,12 @@
     });
 
     const towerBtn=document.getElementById("toggleTowerBtn");
+    const towerBody=document.getElementById("timingTowerBody");
     if(towerBtn){
       towerBtn.setAttribute("aria-expanded",String(!isTimingTowerCollapsed));
+      if(towerBody)towerBody.hidden=isTimingTowerCollapsed;
       const towerLabel=document.getElementById("towerToggleLabel");
-      if(towerLabel)towerLabel.textContent=isTimingTowerCollapsed?"กางรายการ":"พับรายการ";
+      if(towerLabel)towerLabel.textContent=isTimingTowerCollapsed?"แตะเพื่อดูรายละเอียดทั้งหมด":"แตะเพื่อปิดรายการ";
     }
     document.getElementById("compactFocusBtn")?.addEventListener("click", () => selectDay(activeDay, true));
     document.getElementById("focusLegBtn")?.addEventListener("click", () => selectDay(activeDay, true));
@@ -2362,7 +2373,7 @@
           layout: { "line-cap": "round", "line-join": "round" },
           paint: {
             "line-color": "#04121c",
-            "line-width": ["interpolate", ["linear"], ["zoom"], 4, 5, 10, 13],
+            "line-width": ["interpolate", ["linear"], ["zoom"], 4, 3.2, 10, 7],
             "line-opacity": 0.96
           }
         });
@@ -2372,11 +2383,12 @@
           id: "full-trip-glow",
           type: "line",
           source: "full-trip-src",
+          layout: { "line-cap": "round", "line-join": "round" },
           paint: {
             "line-color": "#00d4ff",
-            "line-width": ["interpolate", ["linear"], ["zoom"], 4, 8, 10, 19],
-            "line-opacity": 0.42,
-            "line-blur": 5
+            "line-width": ["interpolate", ["linear"], ["zoom"], 4, 3.5, 10, 7],
+            "line-opacity": 0.24,
+            "line-blur": 2.2
           }
         });
       }
@@ -2388,7 +2400,7 @@
           layout: { "line-cap": "round", "line-join": "round" },
           paint: {
             "line-color": "#00d4ff",
-            "line-width": ["interpolate", ["linear"], ["zoom"], 4, 2.2, 10, 4.2],
+            "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1.8, 10, 3.2],
             "line-opacity": 1
           }
         });
@@ -3033,7 +3045,7 @@ document.getElementById("pinCloseIcon")?.addEventListener("click",()=>document.g
     const label=document.getElementById("towerToggleLabel");
     if(body)body.hidden=isTimingTowerCollapsed;
     if(btn)btn.setAttribute("aria-expanded",String(!isTimingTowerCollapsed));
-    if(label)label.textContent=isTimingTowerCollapsed?"กางรายการ":"พับรายการ";
+    if(label)label.textContent=isTimingTowerCollapsed?"แตะเพื่อดูรายละเอียดทั้งหมด":"แตะเพื่อปิดรายการ";
   });
 
   document.getElementById("fullTripBtn")?.addEventListener("click", fitFullTrip);
