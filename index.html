@@ -2261,24 +2261,37 @@
     simRafId = requestAnimationFrame(stepFrame);
   }
 
-  function locateUser() {
+  function locateUser(onSuccess) {
+    if (!window.isSecureContext && location.hostname !== "localhost") {
+      setStatus("การระบุตำแหน่งต้องเปิดผ่าน HTTPS", true);
+      return;
+    }
     if (!navigator.geolocation) {
       setStatus("เบราว์เซอร์นี้ไม่รองรับการระบุตำแหน่ง", true);
       return;
     }
     setStatus("กำลังค้นหาตำแหน่งปัจจุบัน...");
     navigator.geolocation.getCurrentPosition(pos => {
-      currentPosition = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-      if (mapInstance && mapReady) {
-        puckMarker?.setLngLat([currentPosition.lon, currentPosition.lat]);
-        try {
-          mapInstance.flyTo({ center: [currentPosition.lon, currentPosition.lat], zoom: 12.5, pitch: 45 });
-        } catch (_) {}
+      const lat=pos.coords.latitude, lon=pos.coords.longitude;
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+        setStatus("พิกัด GPS ไม่ถูกต้อง กรุณาลองใหม่", true);
+        return;
       }
-      setStatus(`ตำแหน่งปัจจุบัน · ความแม่นยำ ~${Math.round(pos.coords.accuracy)} ม.`);
-    }, () => {
-      setStatus("ไม่สามารถเข้าถึงตำแหน่งปัจจุบันได้ กรุณาตรวจสอบสิทธิ์ GPS", true);
-    }, { enableHighAccuracy: true, timeout: 10000 });
+      currentPosition = { lat, lon };
+      if (mapInstance && mapReady) {
+        puckMarker?.setLngLat([lon, lat]);
+        try { mapInstance.flyTo({ center: [lon, lat], zoom: 12.5, pitch: 45 }); } catch (_) {}
+      }
+      setStatus(`ตำแหน่งปัจจุบัน · ความแม่นยำ ~${Math.round(pos.coords.accuracy || 0)} ม.`);
+      if (typeof onSuccess === "function") onSuccess(currentPosition);
+    }, err => {
+      const messages = {
+        1: "ยังไม่ได้อนุญาต Location · กดอนุญาตตำแหน่งให้เว็บไซต์ในตั้งค่าเบราว์เซอร์",
+        2: "GPS ยังระบุตำแหน่งไม่ได้ · เปิด Location ของมือถือแล้วลองอีกครั้ง",
+        3: "ค้นหา GPS ใช้เวลานานเกินไป · ลองอีกครั้งในที่โล่ง"
+      };
+      setStatus(messages[err?.code] || "ระบุตำแหน่งไม่สำเร็จ · ตรวจสอบ Location ของมือถือและเบราว์เซอร์", true);
+    }, { enableHighAccuracy: false, timeout: 20000, maximumAge: 15000 });
   }
 
 
@@ -2371,12 +2384,18 @@
     scheduleMapResize();
   }
   function pinCurrentLocation() {
-    if(!currentPosition){setStatus("กดอัปเดตตำแหน่งปัจจุบันก่อน แล้วจึงปักหมุดได้",true);return;}
-    const name="ตำแหน่งปัจจุบัน";
-    const id="current-"+Date.now();
-    pins.push({id,name,category:"other",lat:currentPosition.lat,lng:currentPosition.lon,note:"บันทึกจาก GPS"});
-    savePins();
-    document.getElementById("mapPinPanel")?.classList.add("open");
+    const saveCurrent = position => {
+      const name="ตำแหน่งปัจจุบัน";
+      const id="current-"+Date.now();
+      pins.push({id,name,category:"other",lat:position.lat,lng:position.lon,note:"บันทึกจาก GPS"});
+      savePins();
+      document.getElementById("mapPinPanel")?.classList.add("open");
+    };
+    if (currentPosition) {
+      saveCurrent(currentPosition);
+      return;
+    }
+    locateUser(saveCurrent);
   }
 
   function initMap() {
@@ -2458,7 +2477,17 @@
   function loadPins(){try{const v=JSON.parse(localStorage.getItem(PIN_KEY)||"[]");pins=Array.isArray(v)?v:[];}catch(e){pins=[];}drawPinList();}
   function drawPinList(){const box=document.getElementById("mapPinList");if(!box)return;box.textContent="";pins.forEach(p=>{const row=document.createElement("div");row.className="pin-row";const label=document.createElement("span");label.textContent=p.name+" · "+p.category;const del=document.createElement("button");del.type="button";del.textContent="ลบ";del.dataset.del=p.id;row.append(label,del);box.appendChild(row);});}
   function drawPinMarkers(){pinMarkers.forEach(m=>m.remove());pinMarkers=[];if(!mapReady||!mapInstance)return;pins.forEach(p=>{const el=document.createElement("div");el.className="custom-map-pin";const t=document.createElement("span");t.textContent=p.category==="charging"?"E":p.category==="food"?"F":p.category==="stay"?"S":"P";el.appendChild(t);const pop=new maplibregl.Popup({offset:14}).setText(p.name+" · "+(p.note||""));pinMarkers.push(new maplibregl.Marker({element:el}).setLngLat([p.lng,p.lat]).setPopup(pop).addTo(mapInstance));});}
-  function savePins(){localStorage.setItem(PIN_KEY,JSON.stringify(pins));drawPinList();drawPinMarkers();setStatus("บันทึก Map Pin ในเครื่องนี้แล้ว");}
+  function savePins(){
+    try {
+      localStorage.setItem(PIN_KEY,JSON.stringify(pins));
+      drawPinList();drawPinMarkers();
+      setStatus("บันทึก Map Pin ในเครื่องนี้แล้ว");
+      return true;
+    } catch (_) {
+      setStatus("บันทึกไม่ได้ · เบราว์เซอร์อาจปิดกั้นพื้นที่จัดเก็บข้อมูล",true);
+      return false;
+    }
+  }
   document.getElementById("addMapPinBtn")?.addEventListener("click",()=>document.getElementById("mapPinPanel").classList.add("open"));
   document.getElementById("pinCurrentLocationBtn")?.addEventListener("click",pinCurrentLocation);
   document.getElementById("evBatteryLevel")?.addEventListener("input",updateEvRange);
