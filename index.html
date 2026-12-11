@@ -1399,6 +1399,16 @@
 .f1-checkpoint.passed .f1-checkpoint-label{border-color:#00e67666}
 @keyframes checkpointPulse{0%,100%{box-shadow:0 0 0 3px #ff3b1f25,0 0 15px #ff3b1f88}50%{box-shadow:0 0 0 7px #ff3b1f12,0 0 27px #ff3b1f}}
 @media(max-width:920px){.map-pane .maplibregl-ctrl-group button{width:40px!important;height:40px!important}.f1-checkpoint-core{width:32px;height:32px}.f1-checkpoint-label{font-size:8px;padding:3px 6px}}
+  
+    .drive-control{display:flex;align-items:center;gap:5px;padding:4px;border:1px solid rgba(0,212,255,.32);border-radius:12px;background:rgba(8,13,21,.92);box-shadow:0 6px 18px #0008;backdrop-filter:blur(10px)}
+    .drive-control .hud-btn{margin:0;min-height:38px}
+    .drive-control .drive-main{border-color:#ff4933;background:linear-gradient(135deg,#ff4933,#c9281d)}
+    .drive-control .drive-auto{padding:0 10px;border-color:#ffffff24;background:#121a25;color:#aab5c5}
+    .drive-control .drive-auto.active{border-color:#00d4ff88;color:#00dfff;background:#08202a}
+    .drive-auto-dot{width:7px;height:7px;border-radius:50%;background:#7c8797;display:inline-block}
+    .drive-auto.active .drive-auto-dot{background:#00e5ff;box-shadow:0 0 9px #00dfff}
+    @media(max-width:920px){.drive-control{gap:4px;padding:3px}.drive-control .hud-btn{min-height:34px;padding:0 8px;font-size:10px}.drive-control .drive-auto{padding:0 8px}}
+
   </style>
 </head>
 <body>
@@ -1594,10 +1604,15 @@
             <svg viewBox="0 0 24 24"><path d="M12 3 3 19l9-4 9 4-9-16z"/></svg>
             <span>3D นำทาง</span>
           </button>
-          <button class="hud-btn" id="simDriveBtn" type="button" title="จำลองการขับรถตามเส้นทาง">
-            <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-            <span>จำลองขับ</span>
-          </button>
+          <div class="drive-control" aria-label="ควบคุมการจำลองขับ">
+            <button class="hud-btn drive-main" id="simDriveBtn" type="button" title="เดินต่อ / หยุดชั่วคราว">
+              <svg viewBox="0 0 24 24" id="simDriveIcon"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span id="simDriveLabel">เริ่มขับ</span>
+            </button>
+            <button class="hud-btn drive-auto active" id="simAutoBtn" type="button" aria-pressed="true" title="สลับโหมด Auto / Manual">
+              <span class="drive-auto-dot"></span><span id="simAutoLabel">AUTO</span>
+            </button>
+          </div>
           
         </div>
       </div>
@@ -1787,6 +1802,10 @@
   let simRafId = null;
   let simLastTs = 0;
   let simProgress = 0;
+  let simDistanceKm = 0;
+  let simAutoMode = true;
+  let simActive = false;
+  let simCheckpointIndex = 0;
   let currentBearing = 180;
   let currentPosition = null;
   let evStationMarkers = [];
@@ -2369,15 +2388,25 @@
     setStatus(is3DMode ? "เปิดโหมดนำทาง 3D Cockpit View" : "กลับสู่มุมมองแผนที่มาตรฐาน");
   }
 
-  function stopSim() {
-    if (simRafId !== null) {
-      cancelAnimationFrame(simRafId);
-      simRafId = null;
-    }
-    simLastTs = 0;
-    document.getElementById("simDriveBtn")?.classList.remove("active");
+  function updateDriveControls() {
+    const btn=document.getElementById("simDriveBtn");
+    const label=document.getElementById("simDriveLabel");
+    const icon=document.getElementById("simDriveIcon");
+    const auto=document.getElementById("simAutoBtn");
+    const autoLabel=document.getElementById("simAutoLabel");
+    if(label)label.textContent=simRafId!==null?"หยุดชั่วคราว":simActive?"เดินต่อ":"เริ่มขับ";
+    if(icon)icon.innerHTML=simRafId!==null?'<rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/>':'<polygon points="6 4 20 12 6 20 6 4"/>';
+    btn?.classList.toggle("active",simRafId!==null);
+    auto?.classList.toggle("active",simAutoMode);
+    auto?.setAttribute("aria-pressed",String(simAutoMode));
+    if(autoLabel)autoLabel.textContent=simAutoMode?"AUTO":"MANUAL";
   }
-
+  function stopSim(reset=false) {
+    if(simRafId!==null){cancelAnimationFrame(simRafId);simRafId=null;}
+    simLastTs=0;
+    if(reset){simActive=false;simDistanceKm=0;simProgress=0;simCheckpointIndex=0;}
+    updateDriveControls();
+  }
   function buildRouteMetrics() {
     const pts=fullTripCoords&&fullTripCoords.length>=2?fullTripCoords:routeStops.map(s=>s.coords);
     const cumulative=[0];
@@ -2389,88 +2418,57 @@
     const d=Math.max(0,Math.min(total,distance));
     let lo=0,hi=cumulative.length-1;
     while(lo<hi){const mid=(lo+hi)>>1;if(cumulative[mid]<d)lo=mid+1;else hi=mid;}
-    const i1=Math.max(1,lo),i0=i1-1;
-    const span=cumulative[i1]-cumulative[i0];
-    const f=span>0?(d-cumulative[i0])/span:0;
-    const a=pts[i0],b=pts[i1];
-    const coord=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
-    const next=pts[Math.min(pts.length-1,i1+2)]||b;
-    return {coord,bearing:computeBearingDeg(coord,next)};
+    const i1=Math.max(1,lo),i0=i1-1,span=cumulative[i1]-cumulative[i0],f=span>0?(d-cumulative[i0])/span:0;
+    const a=pts[i0],b=pts[i1],next=pts[Math.min(pts.length-1,i1+2)]||b;
+    return {coord:[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],bearing:computeBearingDeg(a,next)};
   }
   function nearestRouteDistance(target,metrics) {
     let best={distance:Infinity,along:0};
-    metrics.pts.forEach((pt,i)=>{
-      const delta=haversineKm(pt,target);
-      if(delta<best.distance)best={distance:delta,along:metrics.cumulative[i]};
-    });
+    metrics.pts.forEach((pt,i)=>{const delta=haversineKm(pt,target);if(delta<best.distance)best={distance:delta,along:metrics.cumulative[i]};});
     return best.along;
   }
   function smoothStep(t){const x=Math.max(0,Math.min(1,t));return x*x*(3-2*x);}
+  let simLastBearing=180;
   function toggleSimDrive() {
-    if(simRafId!==null){stopSim();setStatus("หยุดการจำลองเส้นทาง");return;}
     if(!mapInstance||!mapReady)return;
-    document.getElementById("simDriveBtn")?.classList.add("active");
-    document.getElementById("fullTripBtn")?.classList.remove("active");
-    simProgress=0;simLastTs=0;
+    if(simRafId!==null){stopSim();setStatus("หยุดชั่วคราว · กดเดินต่อเพื่อไปต่อจากตำแหน่งเดิม");return;}
     const metrics=buildRouteMetrics();
-    const checkpoints=routeStops.map(stop=>({stop,distance:nearestRouteDistance(stop.coords,metrics)}))
-      .filter((item,i,arr)=>i===0||item.distance>arr[i-1].distance+0.5);
-    const travelMs=42000, pauseMs=1250, checkpointCount=Math.max(0,checkpoints.length-2);
-    const totalMs=travelMs+checkpointCount*pauseMs;
-    const segments=checkpoints.slice(1).map((item,i)=>({
-      from:checkpoints[i].distance,to:item.distance,
-      start: i*(travelMs/(checkpoints.length-1)+pauseMs),
-      duration: travelMs/(checkpoints.length-1)
-    }));
-    const checkpointDistances=checkpoints.slice(1,-1).map(x=>x.distance);
-    let passed=0,lastBearing=currentBearing;
-    setStatus("START · จำลองการขับแบบ F1 Smooth Motion");
-    const stepFrame=ts=>{
-      if(!simLastTs)simLastTs=ts;
-      const dt=Math.min(50,ts-simLastTs);simLastTs=ts;
-      simProgress=Math.min(1,simProgress+dt/totalMs);
-      const elapsed=simProgress*totalMs;
-      let distance=0,paused=false;
-      for(let i=0;i<segments.length;i++){
-        const seg=segments[i],arrival=seg.start+seg.duration;
-        if(elapsed<seg.start){distance=seg.from;paused=true;break;}
-        if(elapsed<=arrival){
-          const raw=(elapsed-seg.start)/seg.duration;
-          // Smooth launch and braking at each checkpoint.
-          distance=seg.from+(seg.to-seg.from)*smoothStep(raw);
-          break;
-        }
-        distance=seg.to;
-        if(i<segments.length-1 && elapsed<arrival+pauseMs){paused=true;break;}
-        if(i<segments.length-1)distance=seg.to;
-      }
-      while(passed<checkpointDistances.length&&distance>=checkpointDistances[passed]){
-        passed++;
-        const stop=checkpoints[passed]?.stop;
-        if(stop)setStatus("CHECKPOINT "+String(stop.day).padStart(2,"0")+" · "+stop.name+" · ผ่านจุดเช็กอินแล้ว");
-      }
-      const sample=sampleRouteDistance(distance,metrics);
-      const delta=shortestAngleDelta(lastBearing,sample.bearing);
-      lastBearing+=delta*Math.min(1,dt/320);
+    if(!simActive){simActive=true;simDistanceKm=0;simCheckpointIndex=0;document.getElementById("fullTripBtn")?.classList.remove("active");setStatus("START · SOUTHBOUND 27");}
+    const checkpoints=routeStops.map((stop,i)=>({stop,index:i,distance:nearestRouteDistance(stop.coords,metrics)})).filter((x,i,a)=>i===0||x.distance>a[i-1].distance+0.5);
+    const intermediate=checkpoints.slice(1,-1);
+    const speed=metrics.total/42; // Full route animation duration: about 42 seconds.
+    let previousTs=0;
+    const frame=ts=>{
+      if(!previousTs)previousTs=ts;
+      const dt=Math.min(50,ts-previousTs);previousTs=ts;
+      const oldDistance=simDistanceKm;
+      const nextDistance=Math.min(metrics.total,oldDistance+speed*dt/1000);
+      const nextCheckpoint=intermediate[simCheckpointIndex];
+      if(nextCheckpoint&&oldDistance<nextCheckpoint.distance&&nextDistance>=nextCheckpoint.distance){
+        simDistanceKm=nextCheckpoint.distance;
+        const sample=sampleRouteDistance(simDistanceKm,metrics);
+        puckMarker?.setLngLat(sample.coord);
+        mapInstance.easeTo({center:sample.coord,zoom:is3DMode?11.5:9.8,pitch:is3DMode?62:42,bearing:simLastBearing,duration:450});
+        setStatus("CHECKPOINT "+String(nextCheckpoint.stop.day).padStart(2,"0")+" · "+nextCheckpoint.stop.name);
+        simCheckpointIndex++;
+        if(!simAutoMode){simRafId=null;simLastTs=0;updateDriveControls();return;}
+      } else simDistanceKm=nextDistance;
+      simProgress=simDistanceKm/metrics.total;
+      const sample=sampleRouteDistance(simDistanceKm,metrics);
+      simLastBearing+=shortestAngleDelta(simLastBearing,sample.bearing)*Math.min(1,dt/360);
       puckMarker?.setLngLat(sample.coord);
-      updateCompassHUD(lastBearing);
-      try{
-        mapInstance.easeTo({
-          center:sample.coord,zoom:is3DMode?11.5:9.8,
-          pitch:is3DMode?62:42,bearing:lastBearing,
-          duration:Math.max(60,dt*1.15),easing:t=>t
-        });
-      }catch(_){}
-      if(simProgress>=1){
-        const finish=sampleRouteDistance(metrics.total,metrics);
-        puckMarker?.setLngLat(finish.coord);updateCompassHUD(finish.bearing);
-        stopSim();setStatus("FINISH · ถึงกรุงเทพฯ แล้ว · SOUTHBOUND 27");
-        return;
-      }
-      simRafId=requestAnimationFrame(stepFrame);
+      updateCompassHUD(simLastBearing);
+      try{mapInstance.easeTo({center:sample.coord,zoom:is3DMode?11.5:9.8,pitch:is3DMode?62:42,bearing:simLastBearing,duration:Math.max(70,dt*1.1),easing:t=>t});}catch(_){}
+      if(simDistanceKm>=metrics.total){stopSim(true);setStatus("FINISH · ถึงกรุงเทพฯ แล้ว · SOUTHBOUND 27");fitFullTrip();return;}
+      simRafId=requestAnimationFrame(frame);
     };
-    simRafId=requestAnimationFrame(stepFrame);
+    simRafId=requestAnimationFrame(frame);
+    updateDriveControls();
   }
+  document.getElementById("simAutoBtn")?.addEventListener("click",()=>{
+    simAutoMode=!simAutoMode;updateDriveControls();
+    setStatus(simAutoMode?"AUTO · ขับต่อเนื่องผ่านทุก Checkpoint":"MANUAL · หยุดที่แต่ละ Checkpoint รอคำสั่งเดินต่อ");
+  });
 
   function setLocationPermissionState(text) {
     const el=document.getElementById("locationPermissionState");
