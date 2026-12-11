@@ -1323,6 +1323,17 @@
     .location-help-close{position:absolute;right:12px;top:10px;border:0;background:transparent;color:#fff;font-size:26px;padding:4px 9px}
     .location-help-dialog .map-pin-action{width:100%;margin-top:8px;min-height:46px}
 
+  
+    .location-permission-status{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;margin:10px 0;border-radius:11px;background:#0d2530;border:1px solid #00d4ff55;color:#dff9ff;font:500 12px/1.55 Anuphan,sans-serif}
+    .location-permission-status .status-dot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#00d4ff;margin-top:5px}
+    .location-help-dialog .location-help-actions{display:grid;gap:8px;margin-top:12px}
+    .location-help-dialog .location-help-actions button{width:100%;min-height:48px;font-size:13px}
+    #locationCheckBtn{background:#00a9c9;color:#061117;border-color:#00d4ff}
+    .location-inline-notice{display:none;position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:2500;padding:13px 14px;border:1px solid #00d4ff77;border-radius:13px;background:#101923;color:#f4f8fc;box-shadow:0 12px 36px #0009;font:500 12px/1.5 Anuphan,sans-serif}
+    .location-inline-notice.open{display:flex;align-items:center;gap:10px}
+    .location-inline-notice button{margin-left:auto;flex:0 0 auto;min-height:38px;padding:7px 12px;border-radius:8px;border:0;background:#00b7d5;color:#061117;font-weight:700}
+    @media(min-width:921px){.location-inline-notice{left:auto;right:24px;bottom:24px;width:390px}}
+
   </style>
 </head>
 <body>
@@ -1543,17 +1554,21 @@
           <p class="location-help-kicker">LOCATION PERMISSION</p>
           <h3 id="locationHelpTitle">เปิดสิทธิ์ตำแหน่งปัจจุบัน</h3>
           <p id="locationHelpMessage">เบราว์เซอร์ยังไม่อนุญาตให้เว็บไซต์เข้าถึงตำแหน่ง</p>
+          <div class="location-permission-status"><span class="status-dot"></span><span id="locationPermissionState">กำลังตรวจสอบสิทธิ์ Location ของเว็บไซต์…</span></div>
           <ol>
-            <li>เปิดเมนูตั้งค่าเว็บไซต์จากไอคอนข้าง URL</li>
-            <li>เข้า Permissions / Site settings แล้วตั้ง Location เป็น Allow</li>
-            <li>ถ้าเปิดเว็บในแอปอื่น ให้เลือกเปิดด้วย Chrome</li>
-            <li>กลับมาหน้านี้แล้วกด “ลองอัปเดตอีกครั้ง”</li>
+            <li>แตะไอคอนตั้งค่าข้าง URL ของเว็บไซต์</li>
+            <li>เปิด Permissions → Location แล้วเลือก Allow</li>
+            <li>กลับมาหน้านี้ ระบบจะตรวจจับสิทธิ์ใหม่ให้อัตโนมัติ</li>
           </ol>
-          <button class="map-pin-action primary" id="locationRetryBtn" type="button">ลองอัปเดตอีกครั้ง</button>
-          <button class="map-pin-action" id="locationManualPinBtn" type="button">เลือกตำแหน่งบนแผนที่แทน</button>
-          <button class="map-pin-action" id="locationHelpDone" type="button">ปิด</button>
+          <div class="location-help-actions">
+            <button class="map-pin-action primary" id="locationCheckBtn" type="button">ตรวจสอบสิทธิ์และอัปเดตตำแหน่ง</button>
+            <button class="map-pin-action" id="locationRetryBtn" type="button">ลองขอ GPS อีกครั้ง</button>
+            <button class="map-pin-action" id="locationManualPinBtn" type="button">เลือกตำแหน่งบนแผนที่แทน</button>
+            <button class="map-pin-action" id="locationHelpDone" type="button">ปิด</button>
+          </div>
         </section>
       </div>
+      <div class="location-inline-notice" id="locationInlineNotice" role="status" aria-live="polite"><span id="locationInlineText">ตรวจพบการเปลี่ยนแปลงสิทธิ์ Location</span><button id="locationInlineAction" type="button">อัปเดตตอนนี้</button></div>
       <div class="map-hud-bottom">
         <div class="route-pill-bar">
           <select id="routeTarget" aria-label="เลือกจุดหมายปลายทาง">
@@ -2289,6 +2304,39 @@
     simRafId = requestAnimationFrame(stepFrame);
   }
 
+  function setLocationPermissionState(text) {
+    const el=document.getElementById("locationPermissionState");
+    if(el)el.textContent=text;
+  }
+  function showLocationNotice(message) {
+    const box=document.getElementById("locationInlineNotice");
+    const label=document.getElementById("locationInlineText");
+    if(label)label.textContent=message;
+    box?.classList.add("open");
+  }
+  function hideLocationNotice(){document.getElementById("locationInlineNotice")?.classList.remove("open");}
+  async function checkLocationPermission() {
+    if(!navigator.permissions?.query) {
+      setLocationPermissionState("เบราว์เซอร์นี้ไม่เปิดเผยสถานะสิทธิ์ · กดปุ่มลองขอ GPS อีกครั้ง");
+      return "unknown";
+    }
+    try {
+      const p=await navigator.permissions.query({name:"geolocation"});
+      if(p.state==="granted") {
+        setLocationPermissionState("อนุญาตแล้ว · พร้อมอัปเดตตำแหน่งปัจจุบัน");
+        return "granted";
+      }
+      if(p.state==="prompt") {
+        setLocationPermissionState("ยังไม่เคยอนุญาต · กดอัปเดตเพื่อให้เบราว์เซอร์ถามสิทธิ์");
+        return "prompt";
+      }
+      setLocationPermissionState("ยังถูกบล็อกอยู่ · เปลี่ยน Location เป็น Allow ในการตั้งค่าเว็บไซต์ก่อน");
+      return "denied";
+    } catch(_) {
+      setLocationPermissionState("ตรวจสอบสถานะไม่ได้ · ลองขอ GPS อีกครั้ง");
+      return "unknown";
+    }
+  }
   function showLocationHelp(message) {
     const modal=document.getElementById("locationHelp");
     const msg=document.getElementById("locationHelpMessage");
@@ -2624,6 +2672,34 @@
   document.getElementById("simDriveBtn")?.addEventListener("click", toggleSimDrive);
   document.getElementById("locateBtn")?.addEventListener("click", () => locateUser());
   document.getElementById("locationRetryBtn")?.addEventListener("click", () => { hideLocationHelp(); locateUser(); });
+  document.getElementById("locationCheckBtn")?.addEventListener("click", async () => {
+    const state=await checkLocationPermission();
+    if(state==="denied") {
+      setStatus("Location ยังถูกบล็อก · เปิดสิทธิ์ในตั้งค่าเว็บไซต์ก่อน",true);
+      showLocationHelp("ยังไม่สามารถขอ GPS ซ้ำได้ เพราะเบราว์เซอร์จำสถานะ Block ไว้ ให้เปลี่ยน Location เป็น Allow แล้วกลับมากดปุ่มนี้อีกครั้ง");
+      return;
+    }
+    hideLocationHelp();
+    locateUser();
+  });
+  document.getElementById("locationInlineAction")?.addEventListener("click", () => { hideLocationNotice(); locateUser(); });
+  const refreshLocationPermission = async () => {
+    const state=await checkLocationPermission();
+    if(state==="granted") {
+      showLocationNotice("เปิดสิทธิ์ Location แล้ว · กดเพื่ออัปเดตตำแหน่งปัจจุบัน");
+      if(document.getElementById("locationHelp")?.classList.contains("open")) {
+        showLocationHelp("ตรวจพบว่าอนุญาต Location แล้ว กด “ตรวจสอบสิทธิ์และอัปเดตตำแหน่ง” เพื่อดึงพิกัดล่าสุด");
+      }
+    } else if(state==="denied") {
+      showLocationNotice("Location ยังถูกบล็อก · แตะเพื่อดูวิธีเปิดสิทธิ์");
+      const action=document.getElementById("locationInlineAction");
+      if(action)action.textContent="วิธีแก้";
+      action?.addEventListener("click",()=>{showLocationHelp("สิทธิ์ Location ยังถูกบล็อก กรุณาเปลี่ยนเป็น Allow ในการตั้งค่าเว็บไซต์");},{once:true});
+    }
+  };
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshLocationPermission();});
+  window.addEventListener("focus",refreshLocationPermission);
+
   document.getElementById("locationManualPinBtn")?.addEventListener("click", () => {
     hideLocationHelp();
     document.getElementById("mapPinPanel")?.classList.add("open");
