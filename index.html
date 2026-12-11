@@ -1312,7 +1312,18 @@
     .ev-battery-control button{grid-column:1/-1;justify-self:start}
     .ev-station-list{display:flex;flex-direction:column;gap:8px}
     .ev-station-card{margin:0}
-</style>
+
+    .location-help-backdrop{display:none;position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.72);padding:18px;align-items:center;justify-content:center}
+    .location-help-backdrop.open{display:flex}
+    .location-help-dialog{position:relative;width:min(100%,420px);padding:22px;border-radius:18px;background:#151922;border:1px solid rgba(0,212,255,.38);box-shadow:0 22px 70px rgba(0,0,0,.6);color:#f4f6fa}
+    .location-help-dialog h3{font-size:19px;margin:5px 0 8px}
+    .location-help-dialog p{color:#aab2c1;font-size:13px;line-height:1.55}
+    .location-help-dialog ol{padding-left:20px;color:#d8deea;font-size:13px;line-height:1.8;margin:14px 0 18px}
+    .location-help-kicker{font:700 10px "JetBrains Mono",monospace!important;color:#00d4ff!important;letter-spacing:.1em}
+    .location-help-close{position:absolute;right:12px;top:10px;border:0;background:transparent;color:#fff;font-size:26px;padding:4px 9px}
+    .location-help-dialog .map-pin-action{width:100%;margin-top:8px;min-height:46px}
+
+  </style>
 </head>
 <body>
 <div class="cockpit-shell">
@@ -1526,6 +1537,22 @@
       <label>บันทึกเพิ่มเติม</label><textarea id="pinNote" maxlength="600"></textarea><button class="map-pin-action primary" type="submit">บันทึก Pin</button><button class="map-pin-action" id="pinCloseBtn" type="button">ปิด</button></form>
       <p class="pin-note">แตะตำแหน่งบนแผนที่เพื่อเติมพิกัด · บันทึกในเบราว์เซอร์เครื่องนี้เท่านั้น ยังไม่ซิงก์ Cloud เพราะฐานข้อมูลกำหนดให้เจ้าของบัญชีเข้าสู่ระบบ</p><div id="mapPinList"></div></section>
       <!-- Bottom Floating Route Bar -->
+      <div class="location-help-backdrop" id="locationHelp" aria-hidden="true">
+        <section class="location-help-dialog" role="dialog" aria-modal="true" aria-labelledby="locationHelpTitle">
+          <button class="location-help-close" id="locationHelpClose" type="button" aria-label="ปิด">×</button>
+          <p class="location-help-kicker">LOCATION PERMISSION</p>
+          <h3 id="locationHelpTitle">เปิดสิทธิ์ตำแหน่งปัจจุบัน</h3>
+          <p id="locationHelpMessage">เบราว์เซอร์ยังไม่อนุญาตให้เว็บไซต์เข้าถึงตำแหน่ง</p>
+          <ol>
+            <li>กดไอคอนตั้งค่า/รูปกุญแจข้างที่อยู่เว็บไซต์</li>
+            <li>เข้า Permissions หรือสิทธิ์ของเว็บไซต์</li>
+            <li>ตั้งค่า Location เป็น Allow และเปิด Location ของมือถือ</li>
+            <li>กลับมาหน้านี้แล้วกด “ลองอัปเดตอีกครั้ง”</li>
+          </ol>
+          <button class="map-pin-action primary" id="locationRetryBtn" type="button">ลองอัปเดตอีกครั้ง</button>
+          <button class="map-pin-action" id="locationHelpDone" type="button">ปิด</button>
+        </section>
+      </div>
       <div class="map-hud-bottom">
         <div class="route-pill-bar">
           <select id="routeTarget" aria-label="เลือกจุดหมายปลายทาง">
@@ -2261,37 +2288,67 @@
     simRafId = requestAnimationFrame(stepFrame);
   }
 
+  function showLocationHelp(message) {
+    const modal=document.getElementById("locationHelp");
+    const msg=document.getElementById("locationHelpMessage");
+    if(msg)msg.textContent=message||"เบราว์เซอร์ยังไม่อนุญาตให้เว็บไซต์เข้าถึงตำแหน่ง";
+    if(modal){modal.classList.add("open");modal.setAttribute("aria-hidden","false");}
+  }
+  function hideLocationHelp() {
+    const modal=document.getElementById("locationHelp");
+    if(modal){modal.classList.remove("open");modal.setAttribute("aria-hidden","true");}
+  }
   function locateUser(onSuccess) {
     if (!window.isSecureContext && location.hostname !== "localhost") {
+      showLocationHelp("การระบุตำแหน่งต้องเปิดผ่าน HTTPS กรุณาเปิดลิงก์เว็บไซต์หลัก");
       setStatus("การระบุตำแหน่งต้องเปิดผ่าน HTTPS", true);
       return;
     }
     if (!navigator.geolocation) {
-      setStatus("เบราว์เซอร์นี้ไม่รองรับการระบุตำแหน่ง", true);
+      showLocationHelp("เบราว์เซอร์นี้ไม่รองรับ GPS กรุณาเปิดเว็บด้วย Chrome หรือเบราว์เซอร์ที่รองรับ Location");
+      setStatus("เบราว์เซอร์ไม่รองรับการระบุตำแหน่ง", true);
       return;
     }
-    setStatus("กำลังค้นหาตำแหน่งปัจจุบัน...");
-    navigator.geolocation.getCurrentPosition(pos => {
-      const lat=pos.coords.latitude, lon=pos.coords.longitude;
-      if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-        setStatus("พิกัด GPS ไม่ถูกต้อง กรุณาลองใหม่", true);
-        return;
-      }
-      currentPosition = { lat, lon };
-      if (mapInstance && mapReady) {
-        puckMarker?.setLngLat([lon, lat]);
-        try { mapInstance.flyTo({ center: [lon, lat], zoom: 12.5, pitch: 45 }); } catch (_) {}
-      }
-      setStatus(`ตำแหน่งปัจจุบัน · ความแม่นยำ ~${Math.round(pos.coords.accuracy || 0)} ม.`);
-      if (typeof onSuccess === "function") onSuccess(currentPosition);
-    }, err => {
-      const messages = {
-        1: "ยังไม่ได้อนุญาต Location · กดอนุญาตตำแหน่งให้เว็บไซต์ในตั้งค่าเบราว์เซอร์",
-        2: "GPS ยังระบุตำแหน่งไม่ได้ · เปิด Location ของมือถือแล้วลองอีกครั้ง",
-        3: "ค้นหา GPS ใช้เวลานานเกินไป · ลองอีกครั้งในที่โล่ง"
-      };
-      setStatus(messages[err?.code] || "ระบุตำแหน่งไม่สำเร็จ · ตรวจสอบ Location ของมือถือและเบราว์เซอร์", true);
-    }, { enableHighAccuracy: false, timeout: 20000, maximumAge: 15000 });
+    const requestPosition = () => {
+      setStatus("กำลังขอตำแหน่งปัจจุบันจาก GPS...");
+      navigator.geolocation.getCurrentPosition(pos => {
+        const lat=pos.coords.latitude, lon=pos.coords.longitude;
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+          showLocationHelp("GPS ส่งพิกัดที่ไม่ถูกต้อง กรุณาเปิด Location ของมือถือแล้วลองใหม่");
+          setStatus("พิกัด GPS ไม่ถูกต้อง", true);
+          return;
+        }
+        currentPosition = { lat, lon };
+        hideLocationHelp();
+        if (mapInstance && mapReady) {
+          puckMarker?.setLngLat([lon, lat]);
+          try { mapInstance.flyTo({ center: [lon, lat], zoom: 13, pitch: 35, duration: 900 }); } catch (_) {}
+        }
+        setStatus(`อัปเดตตำแหน่งแล้ว · ความแม่นยำ ~${Math.round(pos.coords.accuracy || 0)} ม.`);
+        if (typeof onSuccess === "function") onSuccess(currentPosition);
+      }, err => {
+        const messages = {
+          1: "เว็บไซต์ถูกบล็อก Location แล้ว · ต้องเปลี่ยนสิทธิ์เว็บไซต์เป็น Allow ก่อน จากนั้นกดลองอัปเดตอีกครั้ง",
+          2: "มือถือหรือ GPS ยังหาตำแหน่งไม่พบ · เปิด Location ของมือถือ ปิดโหมดเครื่องบิน และลองอีกครั้ง",
+          3: "GPS ใช้เวลานานเกินไป · ลองอีกครั้งในที่โล่งหรือเปิด Wi‑Fi ช่วยระบุตำแหน่ง"
+        };
+        const message=messages[err?.code] || "ระบุตำแหน่งไม่สำเร็จ · ตรวจสอบ Location ของมือถือและสิทธิ์เว็บไซต์";
+        showLocationHelp(message);
+        setStatus(message, true);
+      }, { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 });
+    };
+    if (navigator.permissions?.query) {
+      navigator.permissions.query({name:"geolocation"}).then(permission => {
+        if (permission.state === "denied") {
+          showLocationHelp("ตอนนี้สิทธิ์ Location ของเว็บไซต์ถูกบล็อกอยู่ เบราว์เซอร์จะไม่แสดงหน้าขออนุญาตซ้ำจนกว่าจะเปลี่ยนเป็น Allow ในการตั้งค่าเว็บไซต์");
+          setStatus("Location ถูกบล็อก · ต้องเปิดสิทธิ์เว็บไซต์ก่อน", true);
+          return;
+        }
+        requestPosition();
+      }).catch(requestPosition);
+    } else {
+      requestPosition();
+    }
   }
 
 
@@ -2384,18 +2441,13 @@
     scheduleMapResize();
   }
   function pinCurrentLocation() {
-    const saveCurrent = position => {
+    locateUser(position => {
       const name="ตำแหน่งปัจจุบัน";
       const id="current-"+Date.now();
       pins.push({id,name,category:"other",lat:position.lat,lng:position.lon,note:"บันทึกจาก GPS"});
       savePins();
       document.getElementById("mapPinPanel")?.classList.add("open");
-    };
-    if (currentPosition) {
-      saveCurrent(currentPosition);
-      return;
-    }
-    locateUser(saveCurrent);
+    });
   }
 
   function initMap() {
@@ -2532,7 +2584,11 @@
   document.getElementById("fullTripBtn")?.addEventListener("click", fitFullTrip);
   document.getElementById("nav3dBtn")?.addEventListener("click", toggle3D);
   document.getElementById("simDriveBtn")?.addEventListener("click", toggleSimDrive);
-  document.getElementById("locateBtn")?.addEventListener("click", locateUser);
+  document.getElementById("locateBtn")?.addEventListener("click", () => locateUser());
+  document.getElementById("locationRetryBtn")?.addEventListener("click", () => { hideLocationHelp(); locateUser(); });
+  document.getElementById("locationHelpClose")?.addEventListener("click", hideLocationHelp);
+  document.getElementById("locationHelpDone")?.addEventListener("click", hideLocationHelp);
+  document.getElementById("locationHelp")?.addEventListener("click", e => { if(e.target.id==="locationHelp") hideLocationHelp(); });
 
   document.getElementById("openGmapsBtn")?.addEventListener("click", () => {
     const id = document.getElementById("routeTarget")?.value || "ao-khram";
