@@ -70,7 +70,17 @@ module.exports = async function handler(req, res) {
     }
   }
   if (!successful) {
-    return res.status(502).json({ ok: false, error: "All map data providers failed", details: errors });
+    // Upstream map services are optional. Return a structured unavailable state
+    // so the trip planner can keep working without surfacing a server error.
+    return res.status(200).json({
+      ok: true,
+      unavailable: true,
+      count: 0,
+      elements: [],
+      sources: [],
+      empty: true,
+      fetchedAt: new Date().toISOString()
+    });
   }
   const merged = new Map();
   for (const el of successful.elements) merged.set(`${el.type}-${el.id}`, el);
