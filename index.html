@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090a0d">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23090d14%22/%3E%3Cpath d=%22M8 8h48L52 56H12z%22 fill=%22%23ff3b1f%22/%3E%3Cpath d=%22M20 42V22h5l7 10 7-10h5v20h-6V31l-6 8-6-8v11z%22 fill=%22white%22/%3E%3C/svg%3E">
   <meta name="description" content="SOUTHBOUND 27 — THE SLOW ROUTE | 20 February – 1 March 2027">
   <title>SOUTHBOUND 27 — THE SLOW ROUTE | ATHPOL TRIP</title>
 
@@ -1334,6 +1335,36 @@
     .location-inline-notice button{margin-left:auto;flex:0 0 auto;min-height:38px;padding:7px 12px;border-radius:8px;border:0;background:#00b7d5;color:#061117;font-weight:700}
     @media(min-width:921px){.location-inline-notice{left:auto;right:24px;bottom:24px;width:390px}}
 
+   
+    .map-pin-panel{width:min(390px,calc(100% - 28px));padding:16px;max-height:min(76vh,680px);overscroll-behavior:contain;box-shadow:0 18px 55px #0009}
+    .map-pin-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .map-pin-panel-head h3{margin:2px 0 0;font-size:18px}
+    .pin-panel-kicker{font:700 9px "JetBrains Mono",monospace;letter-spacing:.12em;color:#00d4ff}
+    .pin-close-icon{width:38px;height:38px;border:1px solid #ffffff28;border-radius:10px;background:#0a1018;color:#fff;font-size:23px}
+    .pin-pick-current{width:100%;min-height:42px;margin-bottom:3px}
+    .pin-pick-hint{font:11px Anuphan,sans-serif;color:#8b93a4;margin:3px 0 10px}
+    .map-pin-panel form>label,.pin-coord-grid label{display:block;margin:9px 0 4px;color:#aab4c4;font:600 11px Anuphan,sans-serif}
+    .map-pin-panel input,.map-pin-panel select,.map-pin-panel textarea{min-height:44px;padding:10px 12px;font:14px Anuphan,sans-serif}
+    .pin-coord-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .pin-coord-grid>div{min-width:0}
+    .pin-optional{float:right;color:#737e90;font-weight:400}
+    .pin-form-actions{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}
+    .pin-form-actions button{min-height:46px;padding:10px 16px;font-size:13px}
+    .map-pin-panel .pin-note{font-size:10px;margin:10px 0}
+    .pin-row{align-items:center;gap:10px}
+    .pin-row button{min-height:36px;padding:6px 12px;border-radius:8px}
+    @media(max-width:920px){
+      .map-pin-panel,.map-pin-panel.open{position:fixed;inset:calc(62px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));width:auto;max-height:none;z-index:1200;border-radius:20px;padding:18px 16px;overflow-y:auto;background:#111722;box-shadow:0 0 0 100vmax #000a,0 22px 70px #000b}
+      .map-pin-panel-head h3{font-size:20px}
+      .map-pin-panel form>label,.pin-coord-grid label{font-size:12px;margin-top:12px}
+      .map-pin-panel input,.map-pin-panel select,.map-pin-panel textarea{min-height:48px;font-size:16px;border-radius:11px}
+      .pin-coord-grid{gap:8px}
+      .pin-form-actions{position:sticky;bottom:-18px;background:#111722;padding:12px 0 4px;grid-template-columns:1fr 1fr}
+      .pin-form-actions button{min-height:50px;font-size:14px}
+      .pin-close-icon{width:42px;height:42px}
+    }
+    @media(max-width:360px){.pin-coord-grid{grid-template-columns:1fr}}
+
   </style>
 </head>
 <body>
@@ -1538,13 +1569,22 @@
       </div>
 
       <div class="map-pin-tools"><button class="map-pin-action primary" id="addMapPinBtn" type="button">+ เพิ่ม Map Pin</button><button class="map-pin-action" id="quickUpdateBtn" type="button">Quick Update</button></div>
-      <section class="map-pin-panel" id="mapPinPanel"><h3>เพิ่มจุดบนแผนที่</h3><form id="mapPinForm">
-      <label>ชื่อสถานที่</label><input id="pinName" maxlength="90" required>
-      <label>ประเภท</label><select id="pinCategory"><option value="food">อาหาร</option><option value="attraction">สถานที่เที่ยว</option><option value="charging">ชาร์จ EV</option><option value="stay">ที่พัก</option><option value="other">อื่น ๆ</option></select>
-      <label>Latitude</label><input id="pinLat" type="number" step="any" min="-90" max="90" required>
-      <label>Longitude</label><input id="pinLng" type="number" step="any" min="-180" max="180" required>
-      <label>บันทึกเพิ่มเติม</label><textarea id="pinNote" maxlength="600"></textarea><button class="map-pin-action primary" type="submit">บันทึก Pin</button><button class="map-pin-action" id="pinCloseBtn" type="button">ปิด</button></form>
-      <p class="pin-note">แตะตำแหน่งบนแผนที่เพื่อเติมพิกัด · บันทึกในเบราว์เซอร์เครื่องนี้เท่านั้น ยังไม่ซิงก์ Cloud เพราะฐานข้อมูลกำหนดให้เจ้าของบัญชีเข้าสู่ระบบ</p><div id="mapPinList"></div></section>
+      <section class="map-pin-panel" id="mapPinPanel" aria-label="เพิ่มจุดบนแผนที่">
+        <div class="map-pin-panel-head"><div><span class="pin-panel-kicker">MAP CONTROL / WAYPOINT</span><h3>เพิ่มจุดบนแผนที่</h3></div><button class="pin-close-icon" id="pinCloseIcon" type="button" aria-label="ปิดหน้าต่าง">×</button></div>
+        <button class="map-pin-action pin-pick-current" id="pinUseCurrentBtn" type="button">◎ ใช้ตำแหน่งปัจจุบัน</button>
+        <p class="pin-pick-hint">หรือแตะตำแหน่งบนแผนที่เพื่อเลือกพิกัด</p>
+        <form id="mapPinForm">
+          <label for="pinName">ชื่อสถานที่</label><input id="pinName" maxlength="90" placeholder="เช่น จุดชมวิว / ร้านอาหาร" required>
+          <label for="pinCategory">ประเภท</label><select id="pinCategory"><option value="food">อาหาร</option><option value="attraction">สถานที่เที่ยว</option><option value="charging">ชาร์จ EV</option><option value="stay">ที่พัก</option><option value="other">อื่น ๆ</option></select>
+          <div class="pin-coord-grid">
+            <div><label for="pinLat">Latitude</label><input id="pinLat" type="number" inputmode="decimal" step="any" min="-90" max="90" placeholder="13.7563" required></div>
+            <div><label for="pinLng">Longitude</label><input id="pinLng" type="number" inputmode="decimal" step="any" min="-180" max="180" placeholder="100.5018" required></div>
+          </div>
+          <label for="pinNote">บันทึกเพิ่มเติม <span class="pin-optional">ไม่บังคับ</span></label><textarea id="pinNote" maxlength="600" rows="2" placeholder="รายละเอียดเพิ่มเติม..."></textarea>
+          <div class="pin-form-actions"><button class="map-pin-action primary" type="submit">บันทึก Pin</button><button class="map-pin-action" id="pinCloseBtn" type="button">ยกเลิก</button></div>
+        </form>
+        <p class="pin-note">บันทึกในเบราว์เซอร์เครื่องนี้ · ยังไม่ซิงก์ Cloud</p><div id="mapPinList"></div>
+      </section>
       <!-- Bottom Floating Route Bar -->
       <div class="location-help-backdrop" id="locationHelp" aria-hidden="true">
         <section class="location-help-dialog" role="dialog" aria-modal="true" aria-labelledby="locationHelpTitle">
@@ -2262,75 +2302,98 @@
     document.getElementById("simDriveBtn")?.classList.remove("active");
   }
 
-  function sampleRouteAt(t) {
-    const pts = fullTripCoords && fullTripCoords.length >= 2 ? fullTripCoords : routeStops.map(s => s.coords);
-    const clamped = Math.max(0, Math.min(1, t));
-    const maxIdx = pts.length - 1;
-    const exact = clamped * maxIdx;
-    const i0 = Math.floor(exact);
-    const i1 = Math.min(maxIdx, i0 + 1);
-    const frac = exact - i0;
-    const p0 = pts[i0];
-    const p1 = pts[i1];
-    const coord = [
-      p0[0] + (p1[0] - p0[0]) * frac,
-      p0[1] + (p1[1] - p0[1]) * frac
-    ];
-    const lookIdx = Math.min(maxIdx, i1 + 2);
-    const bearing = computeBearingDeg(coord, pts[lookIdx]);
-    return { coord, bearing };
+  function buildRouteMetrics() {
+    const pts=fullTripCoords&&fullTripCoords.length>=2?fullTripCoords:routeStops.map(s=>s.coords);
+    const cumulative=[0];
+    for(let i=1;i<pts.length;i++)cumulative.push(cumulative[i-1]+haversineKm(pts[i-1],pts[i]));
+    return {pts,cumulative,total:cumulative[cumulative.length-1]||1};
   }
-
+  function sampleRouteDistance(distance,metrics=buildRouteMetrics()) {
+    const {pts,cumulative,total}=metrics;
+    const d=Math.max(0,Math.min(total,distance));
+    let lo=0,hi=cumulative.length-1;
+    while(lo<hi){const mid=(lo+hi)>>1;if(cumulative[mid]<d)lo=mid+1;else hi=mid;}
+    const i1=Math.max(1,lo),i0=i1-1;
+    const span=cumulative[i1]-cumulative[i0];
+    const f=span>0?(d-cumulative[i0])/span:0;
+    const a=pts[i0],b=pts[i1];
+    const coord=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+    const next=pts[Math.min(pts.length-1,i1+2)]||b;
+    return {coord,bearing:computeBearingDeg(coord,next)};
+  }
+  function nearestRouteDistance(target,metrics) {
+    let best={distance:Infinity,along:0};
+    metrics.pts.forEach((pt,i)=>{
+      const delta=haversineKm(pt,target);
+      if(delta<best.distance)best={distance:delta,along:metrics.cumulative[i]};
+    });
+    return best.along;
+  }
+  function smoothStep(t){const x=Math.max(0,Math.min(1,t));return x*x*(3-2*x);}
   function toggleSimDrive() {
-    if (simRafId !== null) {
-      stopSim();
-      setStatus("หยุดการจำลองเส้นทาง");
-      return;
-    }
-    if (!mapInstance || !mapReady) return;
+    if(simRafId!==null){stopSim();setStatus("หยุดการจำลองเส้นทาง");return;}
+    if(!mapInstance||!mapReady)return;
     document.getElementById("simDriveBtn")?.classList.add("active");
     document.getElementById("fullTripBtn")?.classList.remove("active");
-    simProgress = 0;
-    simLastTs = 0;
-    setStatus("กำลังจำลองการขับขี่แบบสมูทตามเส้นทาง SOUTHBOUND 27...");
-
-    const durationMs = 28000;
-    const stepFrame = ts => {
-      if (!simLastTs) simLastTs = ts;
-      const dt = Math.min(100, ts - simLastTs);
-      simLastTs = ts;
-      simProgress += dt / durationMs;
-
-      if (simProgress >= 1) {
-        simProgress = 1;
-        const endSample = sampleRouteAt(1);
-        puckMarker?.setLngLat(endSample.coord);
-        updateCompassHUD(endSample.bearing);
-        stopSim();
-        setStatus("ถึงจุดหมายปลายทาง กรุงเทพฯ (FINISH)");
+    simProgress=0;simLastTs=0;
+    const metrics=buildRouteMetrics();
+    const checkpoints=routeStops.map(stop=>({stop,distance:nearestRouteDistance(stop.coords,metrics)}))
+      .filter((item,i,arr)=>i===0||item.distance>arr[i-1].distance+0.5);
+    const travelMs=42000, pauseMs=1250, checkpointCount=Math.max(0,checkpoints.length-2);
+    const totalMs=travelMs+checkpointCount*pauseMs;
+    const segments=checkpoints.slice(1).map((item,i)=>({
+      from:checkpoints[i].distance,to:item.distance,
+      start: i*(travelMs/(checkpoints.length-1)+pauseMs),
+      duration: travelMs/(checkpoints.length-1)
+    }));
+    const checkpointDistances=checkpoints.slice(1,-1).map(x=>x.distance);
+    let passed=0,lastBearing=currentBearing;
+    setStatus("START · จำลองการขับแบบ F1 Smooth Motion");
+    const stepFrame=ts=>{
+      if(!simLastTs)simLastTs=ts;
+      const dt=Math.min(50,ts-simLastTs);simLastTs=ts;
+      simProgress=Math.min(1,simProgress+dt/totalMs);
+      const elapsed=simProgress*totalMs;
+      let distance=0,paused=false;
+      for(let i=0;i<segments.length;i++){
+        const seg=segments[i],arrival=seg.start+seg.duration;
+        if(elapsed<seg.start){distance=seg.from;paused=true;break;}
+        if(elapsed<=arrival){
+          const raw=(elapsed-seg.start)/seg.duration;
+          // Smooth launch and braking at each checkpoint.
+          distance=seg.from+(seg.to-seg.from)*smoothStep(raw);
+          break;
+        }
+        distance=seg.to;
+        if(i<segments.length-1 && elapsed<arrival+pauseMs){paused=true;break;}
+        if(i<segments.length-1)distance=seg.to;
+      }
+      while(passed<checkpointDistances.length&&distance>=checkpointDistances[passed]){
+        passed++;
+        const stop=checkpoints[passed]?.stop;
+        if(stop)setStatus("CHECKPOINT "+String(stop.day).padStart(2,"0")+" · "+stop.name+" · ผ่านจุดเช็กอินแล้ว");
+      }
+      const sample=sampleRouteDistance(distance,metrics);
+      const delta=shortestAngleDelta(lastBearing,sample.bearing);
+      lastBearing+=delta*Math.min(1,dt/320);
+      puckMarker?.setLngLat(sample.coord);
+      updateCompassHUD(lastBearing);
+      try{
+        mapInstance.easeTo({
+          center:sample.coord,zoom:is3DMode?11.5:9.8,
+          pitch:is3DMode?62:42,bearing:lastBearing,
+          duration:Math.max(60,dt*1.15),easing:t=>t
+        });
+      }catch(_){}
+      if(simProgress>=1){
+        const finish=sampleRouteDistance(metrics.total,metrics);
+        puckMarker?.setLngLat(finish.coord);updateCompassHUD(finish.bearing);
+        stopSim();setStatus("FINISH · ถึงกรุงเทพฯ แล้ว · SOUTHBOUND 27");
         return;
       }
-
-      const { coord, bearing } = sampleRouteAt(simProgress);
-      const delta = shortestAngleDelta(currentBearing, bearing);
-      const smoothBearing = currentBearing + delta * Math.min(1, dt / 180);
-
-      puckMarker?.setLngLat(coord);
-      updateCompassHUD(smoothBearing);
-
-      try {
-        mapInstance.jumpTo({
-          center: coord,
-          zoom: is3DMode ? 11.2 : 9.6,
-          pitch: is3DMode ? 62 : 35,
-          bearing: smoothBearing
-        });
-      } catch (_) {}
-
-      simRafId = requestAnimationFrame(stepFrame);
+      simRafId=requestAnimationFrame(stepFrame);
     };
-
-    simRafId = requestAnimationFrame(stepFrame);
+    simRafId=requestAnimationFrame(stepFrame);
   }
 
   function setLocationPermissionState(text) {
@@ -2663,6 +2726,20 @@
   document.getElementById("evBatteryLevel")?.addEventListener("input",()=>{updateEvRange();if(evStationsLoaded)renderEvStations();});
   document.getElementById("quickUpdateBtn")?.addEventListener("click",()=>{document.getElementById("mapPinPanel").classList.add("open");document.getElementById("pinName").focus();});
   document.getElementById("pinCloseBtn")?.addEventListener("click",()=>document.getElementById("mapPinPanel").classList.remove("open"));
+document.getElementById("pinCloseIcon")?.addEventListener("click",()=>document.getElementById("mapPinPanel")?.classList.remove("open"));
+  document.getElementById("pinUseCurrentBtn")?.addEventListener("click",()=>{
+    if(!navigator.geolocation){setStatus("เบราว์เซอร์ไม่รองรับ GPS",true);return;}
+    const b=document.getElementById("pinUseCurrentBtn");if(b){b.disabled=true;b.textContent="กำลังค้นหาตำแหน่ง…";}
+    navigator.geolocation.getCurrentPosition(pos=>{
+      document.getElementById("pinLat").value=pos.coords.latitude.toFixed(6);
+      document.getElementById("pinLng").value=pos.coords.longitude.toFixed(6);
+      if(b){b.disabled=false;b.textContent="◎ ใช้ตำแหน่งปัจจุบัน";}
+      setStatus("เติมพิกัดตำแหน่งปัจจุบันแล้ว");
+    },err=>{
+      if(b){b.disabled=false;b.textContent="◎ ใช้ตำแหน่งปัจจุบัน";}
+      showLocationHelp(err.code===1?"Location ถูกบล็อก · เปิดสิทธิ์เว็บไซต์เป็น Allow ก่อน":"ยังหาตำแหน่ง GPS ไม่ได้ กรุณาลองใหม่");
+    },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+  });
   document.getElementById("mapPinList")?.addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;pins=pins.filter(p=>p.id!==b.dataset.del);savePins();});
   document.getElementById("mapPinForm")?.addEventListener("submit",e=>{e.preventDefault();const lat=Number(document.getElementById("pinLat").value),lng=Number(document.getElementById("pinLng").value),name=document.getElementById("pinName").value.trim();if(!name||!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lng)||lng < -180||lng > 180){setStatus("กรุณาตรวจสอบชื่อและพิกัด",true);return;}pins.push({id:Date.now().toString(),name,category:document.getElementById("pinCategory").value,lat,lng,note:document.getElementById("pinNote").value.trim()});savePins();e.target.reset();document.getElementById("mapPinPanel").classList.remove("open");});
   loadPins();
