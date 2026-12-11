@@ -1581,6 +1581,7 @@
   #map .maplibregl-marker.f1-checkpoint{position:absolute!important;width:max-content!important;max-width:none!important;min-width:0!important;height:auto!important;margin:0!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;pointer-events:auto;box-sizing:border-box}
   #map .maplibregl-marker.f1-checkpoint .f1-checkpoint-core,#map .maplibregl-marker.f1-checkpoint .f1-checkpoint-label{flex:0 0 auto}
   @media(max-width:920px){
+    .map-pane.pin-panel-active{position:relative;z-index:1101!important}
     .map-hud-top{display:grid!important;grid-template-columns:minmax(0,1fr);align-items:start;gap:7px!important}
     .map-hud-top .hud-banner{width:100%;max-width:none!important;min-width:0;box-sizing:border-box}
     .map-hud-top .hud-controls{width:100%;max-width:none!important;min-width:0;min-height:36px;display:flex;flex-flow:row nowrap;justify-content:flex-start;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;padding:2px 0 5px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -3076,11 +3077,22 @@
       return false;
     }
   }
-  document.getElementById("addMapPinBtn")?.addEventListener("click",()=>document.getElementById("mapPinPanel").classList.add("open"));
+  function openMapPinPanel(){
+    const panel=document.getElementById("mapPinPanel");
+    const mapPane=document.querySelector(".map-pane");
+    panel?.classList.add("open");
+    mapPane?.classList.add("pin-panel-active");
+  }
+  function closeMapPinPanel(){
+    document.getElementById("mapPinPanel")?.classList.remove("open");
+    document.querySelector(".map-pane")?.classList.remove("pin-panel-active");
+  }
+  document.getElementById("addMapPinBtn")?.addEventListener("click",openMapPinPanel);
   document.getElementById("evBatteryLevel")?.addEventListener("input",()=>{updateEvRange();if(evStationsLoaded)renderEvStations();});
-  document.getElementById("quickUpdateBtn")?.addEventListener("click",()=>{document.getElementById("mapPinPanel").classList.add("open");document.getElementById("pinName").focus();});
-  document.getElementById("pinCloseBtn")?.addEventListener("click",()=>document.getElementById("mapPinPanel").classList.remove("open"));
-document.getElementById("pinCloseIcon")?.addEventListener("click",()=>document.getElementById("mapPinPanel")?.classList.remove("open"));
+  document.getElementById("quickUpdateBtn")?.addEventListener("click",()=>{openMapPinPanel();document.getElementById("pinName")?.focus();});
+  document.getElementById("pinCloseBtn")?.addEventListener("click",closeMapPinPanel);
+  document.getElementById("pinCloseIcon")?.addEventListener("click",closeMapPinPanel);
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMapPinPanel();});
   document.getElementById("pinUseCurrentBtn")?.addEventListener("click",()=>{
     if(!navigator.geolocation){setStatus("เบราว์เซอร์ไม่รองรับ GPS",true);return;}
     const b=document.getElementById("pinUseCurrentBtn");if(b){b.disabled=true;b.textContent="กำลังค้นหาตำแหน่ง…";}
