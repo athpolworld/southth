@@ -1921,7 +1921,8 @@
   ];
 
   let activeDay = 1;
-  let hasCheckpointSelection = false;
+  // Day 01 is the initial active checkpoint; show only that selected pin on first load.
+  let hasCheckpointSelection = true;
   let expandedTimelineDay = 1;
   let isSectorCardCollapsed = false;
   let isTimingTowerCollapsed = true;
@@ -2430,8 +2431,10 @@
   function fitFullTrip() {
     if (!mapInstance || !mapReady || !window.maplibregl) return;
     stopSim(true);
-    hasCheckpointSelection=false;
-    updateActiveMarkers(null);
+    // Keep the currently selected checkpoint visible; hide all non-active pins.
+    const selectedDay=tripDays.find(d=>d.day===activeDay)||tripDays[0];
+    hasCheckpointSelection=true;
+    updateActiveMarkers(selectedDay.stop);
     // Full-trip overview always places the MG vehicle at the true route start, never at the previous simulation endpoint.
     if(puckMarker && routeStops[0]?.coords) {
       puckMarker.setLngLat(routeStops[0].coords);
