@@ -2101,8 +2101,8 @@
   }
 
   function updateActiveMarkers(activeStopId) {
-    markerRefs.forEach(({ id, el }) => {
-      if (el) el.classList.toggle("active", id === activeStopId);
+    markerRefs.forEach(({ id, stopIds, el }) => {
+      if (el) el.classList.toggle("active", (stopIds||[id]).includes(activeStopId));
     });
   }
 
@@ -2383,7 +2383,7 @@
           const match=matches.find(d=>d.day===activeDay)||matches[0];
           if(match)selectDay(match.day,false);
         });
-        markerRefs.push({id:stop.id,el,marker});
+        markerRefs.push({id:stop.id,stopIds:group.stops.map(x=>x.id),el,marker});
       });
 
       if (puckMarker) {
@@ -2422,7 +2422,10 @@
     if (!mapInstance || !mapReady || !window.maplibregl) return;
     stopSim(true);
     // Full-trip overview always places the MG vehicle at the true route start, never at the previous simulation endpoint.
-    if(puckMarker && routeStops[0]?.coords) puckMarker.setLngLat(routeStops[0].coords);
+    if(puckMarker && routeStops[0]?.coords) {
+      puckMarker.setLngLat(routeStops[0].coords);
+      puckMarker.getElement().style.zIndex="50";
+    }
     document.getElementById("fullTripBtn")?.classList.add("active");
     try {
       const bounds = new maplibregl.LngLatBounds();
