@@ -13,13 +13,14 @@ let cached = null;
 let cachedAt = 0;
 const CACHE_MS = 10 * 60 * 1000;
 
-function buildQuery() {
+function buildQuery(current) {
   const selectors = [];
   for (const [lon, lat] of ROUTE) {
     selectors.push(`nwr["amenity"="charging_station"](around:28000,${lat},${lon});`);
     selectors.push(`nwr["man_made"="charge_point"](around:28000,${lat},${lon});`);
   }
-  // A single bounded query around route waypoints avoids the huge Thailand-wide rectangle.
+  if (current) selectors.push(`nwr[\"amenity\"=\"charging_station\"](around:40000,${current.lat},${current.lon});`);
+  // Query route waypoints plus the latest GPS position, not a Thailand-wide rectangle.
   return `[out:json][timeout:20];(${selectors.join("")});out center tags;`;
 }
 async function queryEndpoint(url, query) {
@@ -53,10 +54,14 @@ module.exports = async function handler(req, res) {
     res.setHeader("Allow", "GET, POST");
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
-  if (cached && Date.now() - cachedAt < CACHE_MS) {
-    return res.status(200).json({ ...cached, cached: true });
+  const lat=Number(req.query?.lat),lon=Number(req.query?.lon);
+  const hasCurrent=Number.isFinite(lat)&&lat>=-90&&lat<=90&&Number.isFinite(lon)&&lon>=-180&&lon<=180;
+  const current=hasCurrent?{lat,lon}:null;
+  const cacheKey=current?`${lat.toFixed(2)},${lon.toFixed(2)}`:"route";
+  if (cached && cached.key===cacheKey && Date.now() - cachedAt < CACHE_MS) {
+    return res.status(200).json({ ...cached.payload, cached: true });
   }
-  const query = buildQuery();
+  const query = buildQuery(current);
   const errors = [];
   let successful = null;
   // Query providers one at a time. Parallel requests caused shared-IP 429 throttling.
@@ -94,7 +99,7 @@ module.exports = async function handler(req, res) {
     fetchedAt: new Date().toISOString(),
     empty: merged.size === 0
   };
-  cached = payload;
+  cached = {key:cacheKey,payload};
   cachedAt = Date.now();
   return res.status(200).json(payload);
 };
