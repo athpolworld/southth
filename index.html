@@ -1667,6 +1667,17 @@
   .mode-tab { min-height: 44px !important; font-size: 11px !important; }
 }
 
+
+/* Tab-specific workspace: map belongs exclusively to ROUTE. */
+.pit-workspace.map-hidden{grid-template-columns:minmax(0,1fr)!important}
+.pit-workspace.map-hidden .map-pane{display:none!important}
+.pit-workspace.map-hidden .telemetry-pane{width:100%;max-width:none;border-right:0}
+@media(max-width:920px){
+  .pit-workspace.map-hidden{display:flex!important;flex-direction:column!important}
+  .pit-workspace.map-hidden .telemetry-pane{width:100%;min-height:calc(100dvh - 52px);box-sizing:border-box}
+  .pit-workspace.map-hidden .map-pane{display:none!important}
+  .pit-workspace:not(.map-hidden){display:flex!important;flex-direction:column-reverse!important}
+}
 </style>
 </head>
 <body>
@@ -1710,15 +1721,15 @@
       <nav class="mode-tabs" aria-label="หมวดหมู่ข้อมูล">
         <button class="mode-tab active" data-tab="itinerary" type="button">
           <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h12"/></svg>
-          <span>กำหนดการ</span>
+          <span>ROUTE</span>
         </button>
         <button class="mode-tab" data-tab="stays" type="button">
           <svg viewBox="0 0 24 24"><path d="M3 20V8l9-5 9 5v12"/><path d="M9 20v-6h6v6"/></svg>
-          <span>ที่พัก 9 คืน</span>
+          <span>STAYS</span>
         </button>
         <button class="mode-tab" data-tab="ev" type="button">
           <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
-          <span>จุดชาร์จ EV</span>
+          <span>CHARGE</span>
         </button>
       </nav>
 
@@ -3207,8 +3218,9 @@
       const target = btn.dataset.tab;
       document.querySelectorAll(".mode-tab").forEach(b => b.classList.toggle("active", b === btn));
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `panel-${target}`));
+      document.querySelector(".pit-workspace")?.classList.toggle("map-hidden",target!=="itinerary");
       updateMapForTab(target);
-      scheduleMapResize();
+      if(target==="itinerary")scheduleMapResize();
     });
   });
 
