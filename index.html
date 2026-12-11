@@ -2836,6 +2836,12 @@
           const detail=Array.isArray(data.details)?data.details.join(" · "):data.error||("HTTP "+response.status);
           throw new Error(detail);
         }
+        if(data.unavailable){
+          evStations=[];evStationsLoaded=false;
+          if(status)status.textContent="ผู้ให้บริการข้อมูลสถานีไม่ตอบสนองชั่วคราว · ยังไม่สามารถยืนยันสถานีได้";
+          if(list)list.innerHTML='<p class="thai">ขณะนี้ฐานข้อมูลสถานีชาร์จภายนอกไม่พร้อมใช้งาน จึงยังไม่แสดงรายการที่ยืนยันได้</p><a class="mini-link accent" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=EV+charging+stations+Thailand+Prachuap+Chumphon+Ranong+Phang+Nga+Phuket+Krabi+Trang">เปิดค้นหาสถานีชาร์จตามเส้นทางใน Google Maps</a>';
+          return [];
+        }
         const unique=new Map();
         data.elements.map(normalizeEvElement).filter(Boolean).forEach(st=>unique.set(st.id,st));
         evStations=Array.from(unique.values());
@@ -2850,7 +2856,7 @@
         evStationsLoaded=false;
         if(status)status.textContent="อัปเดตสถานีไม่สำเร็จ · "+String(err.message||err).slice(0,140);
         if(list)list.innerHTML='<p class="thai">ยังดึงข้อมูลสถานีไม่ได้ กรุณาลองอัปเดตอีกครั้งภายหลัง ข้อมูลเดิมและหมุดเดิมยังอยู่</p><a class="mini-link accent" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=EV+charging+stations+Thailand+Prachuap+Chumphon+Ranong+Phang+Nga+Phuket+Krabi+Trang">เปิดค้นหาสถานีชาร์จตามเส้นทางใน Google Maps</a>';
-        throw err;
+        return [];
       }
     })();
     try{return await evLoadPromise;}finally{evLoadPromise=null;}
