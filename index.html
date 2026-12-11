@@ -3035,9 +3035,14 @@
     const lights=[...loader.querySelectorAll(".start-light-unit")];
     if(status)status.textContent="START LIGHTS · WAIT FOR THE SIGNAL";
     if(title)title.textContent="GET READY";
-    // Five gantry lights illuminate one by one, hold, then go dark simultaneously.
+    // Five red lights illuminate in sequence. Hold for a varied interval, then all go out together.
     lights.forEach((unit,index)=>window.setTimeout(()=>unit.classList.add("is-on"),420+index*520));
-    const releaseAt=420+lights.length*520+1100;
+    const allLitAt=420+Math.max(0,lights.length-1)*520;
+    const variableHold=1200+Math.random()*1600;
+    const releaseAt=allLitAt+variableHold;
+    window.setTimeout(()=>{
+      if(status)status.textContent="ALL LIGHTS ON · HOLD";
+    },allLitAt+100);
     window.setTimeout(()=>{
       loader.classList.add("is-released");
       if(title)title.textContent="LIGHTS OUT · GO!";
