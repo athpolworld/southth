@@ -2181,6 +2181,8 @@
       setStatus(usedFallbackRaster
         ? "แผนที่พร้อมใช้งาน (โหมด OSM Raster) · 10 จุดหมาย"
         : "แผนที่พร้อมใช้งาน · เส้นทางทั้งทริป 10 จุดหมาย");
+      const activeTab=document.querySelector(".mode-tab.active")?.dataset.tab;
+      if(activeTab==="ev" && evStationsLoaded) renderEvStations();
     } catch (_) {
       setStatus("แผนที่พร้อมใช้งานบางส่วน · กดปุ่มนำทางเพื่อเปิด Google Maps");
     }
@@ -2306,16 +2308,9 @@
     const el=document.getElementById("locationPermissionState");
     if(el)el.textContent=text;
   }
-  function showLocationNotice(message) {
-    const box=document.getElementById("locationInlineNotice");
-    const label=document.getElementById("locationInlineText");
-    if(label)label.textContent=message;
-    box?.classList.add("open");
-  }
-  function hideLocationNotice(){document.getElementById("locationInlineNotice")?.classList.remove("open");}
   async function checkLocationPermission() {
     if(!navigator.permissions?.query) {
-      setLocationPermissionState("เบราว์เซอร์นี้ไม่เปิดเผยสถานะสิทธิ์ · กดปุ่มลองขอ GPS อีกครั้ง");
+      setLocationPermissionState("เบราว์เซอร์นี้ไม่เปิดเผยสถานะสิทธิ์ · ใช้ปุ่มอัปเดตข้อมูลแผนที่");
       return "unknown";
     }
     try {
