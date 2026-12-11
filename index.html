@@ -1894,6 +1894,7 @@
   ];
 
   let activeDay = 1;
+  let hasCheckpointSelection = false;
   let isSectorCardCollapsed = false;
   let isTimingTowerCollapsed = true;
   let mapInstance = null;
@@ -2176,13 +2177,20 @@
   }
 
   function updateActiveMarkers(activeStopId) {
-    markerRefs.forEach(({ id, stopIds, el }) => {
-      if (el) el.classList.toggle("active", (stopIds||[id]).includes(activeStopId));
+    markerRefs.forEach(({ id, stopIds, el, marker }) => {
+      const isActive=(stopIds||[id]).includes(activeStopId);
+      if(el){
+        el.classList.toggle("active",isActive);
+        el.style.display=(hasCheckpointSelection&&isActive)?"":"none";
+        el.setAttribute("aria-hidden",String(!(hasCheckpointSelection&&isActive)));
+      }
+      if(marker&&marker.getElement()!==el)marker.getElement().style.display=(hasCheckpointSelection&&isActive)?"":"none";
     });
   }
 
   function selectDay(day, flyToStop = true) {
     activeDay = day;
+    hasCheckpointSelection = true;
     renderItineraryUI(true);
 
     const item = tripDays.find(d => d.day === day);
@@ -2448,7 +2456,9 @@
         const shortName=group.stops.length>1?(isStart?"BKK · START/FINISH":"ประจวบ · OUT/RETURN"):
           ({"กรุงเทพฯ · START":"BKK","ประจวบคีรีขันธ์":"ประจวบ","บ้านตาโฮมสเตย์ · อ่าวคราม":"อ่าวคราม","ระนอง":"ระนอง","พังงา":"พังงา","เมืองภูเก็ต · Old Town":"ภูเก็ต","เมืองกระบี่":"กระบี่","เมืองตรัง":"ตรัง"}[stop.name]||stop.name);
         const el=document.createElement("div");
-        el.className="f1-checkpoint"+(isStart?" start":"")+(isActive?" active":"")+(isPassed?" passed":"");
+        el.className="f1-checkpoint"+(isStart?" start":"")+(isActive&&hasCheckpointSelection?" active":"")+(isPassed?" passed":"");
+        el.style.display=(hasCheckpointSelection&&isActive)?"":"none";
+        el.setAttribute("aria-hidden",String(!(hasCheckpointSelection&&isActive)));
         el.innerHTML='<span class="f1-checkpoint-core"><span>'+seq.join("/")+'</span></span><span class="f1-checkpoint-label">'+shortName+'</span>';
         el.title=group.stops.map((x,i)=>String(group.indexes[i]+1).padStart(2,"0")+" · "+x.name+" ("+x.day+")").join(" / ");
         el.dataset.stopId=stop.id;el.setAttribute("aria-label",el.title);
@@ -2498,6 +2508,8 @@
   function fitFullTrip() {
     if (!mapInstance || !mapReady || !window.maplibregl) return;
     stopSim(true);
+    hasCheckpointSelection=false;
+    updateActiveMarkers(null);
     // Full-trip overview always places the MG vehicle at the true route start, never at the previous simulation endpoint.
     if(puckMarker && routeStops[0]?.coords) {
       puckMarker.setLngLat(routeStops[0].coords);
@@ -2602,7 +2614,17 @@
     if(!mapInstance||!mapReady)return;
     if(simRafId!==null){stopSim();setStatus("หยุดชั่วคราว · กดเดินต่อเพื่อไปต่อจากตำแหน่งเดิม");return;}
     const metrics=buildRouteMetrics();
-    if(!simActive){simActive=true;simDistanceKm=0;simCheckpointIndex=0;document.getElementById("fullTripBtn")?.classList.remove("active");setStatus("START · SOUTHBOUND 27");}
+    if(!simActive){
+      simActive=true;simDistanceKm=0;simCheckpointIndex=0;
+      document.getElementById("fullTripBtn")?.classList.remove("active");
+      // Start the MG at Bangkok and reveal only the next destination pin.
+      puckMarker?.setLngLat(routeStops[0].coords);
+      if(puckMarker)puckMarker.getElement().style.zIndex="100";
+      hasCheckpointSelection=true;
+      const firstDestination=routeStops[1];
+      updateActiveMarkers(firstDestination?.id||null);
+      setStatus("START · SOUTHBOUND 27");
+    }
     const checkpoints=routeStops.map((stop,i)=>({stop,index:i,distance:nearestRouteDistance(stop.coords,metrics)})).filter((x,i,a)=>i===0||x.distance>a[i-1].distance+0.5);
     const intermediate=checkpoints.slice(1,-1);
     const speed=metrics.total/150; // Calm full-route preview: about 150 seconds.
@@ -2621,6 +2643,8 @@
         // One gentle camera settle per checkpoint; never restart easeTo every frame.
         mapInstance.easeTo({center:checkpointSample.coord,zoom:is3DMode?10.2:8.8,pitch:is3DMode?58:35,bearing:0,duration:900,essential:true});
         setStatus("CHECKPOINT "+String(nextCheckpoint.stop.day).padStart(2,"0")+" · "+nextCheckpoint.stop.name);
+        // Keep only the destination currently reached/selected visible; all other pins stay hidden.
+        updateActiveMarkers(nextCheckpoint.stop.id);
         simCheckpointIndex++;
         if(!simAutoMode){simRafId=null;simLastTs=0;updateDriveControls();return;}
       } else simDistanceKm=nextDistance;
