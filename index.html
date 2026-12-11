@@ -1560,13 +1560,12 @@
           </ol>
           <div class="location-help-actions">
             <button class="map-pin-action primary" id="locationCheckBtn" type="button">ตรวจสอบสิทธิ์และอัปเดตตำแหน่ง</button>
-            <button class="map-pin-action" id="locationRetryBtn" type="button">ลองขอ GPS อีกครั้ง</button>
+            
             <button class="map-pin-action" id="locationManualPinBtn" type="button">เลือกตำแหน่งบนแผนที่แทน</button>
             <button class="map-pin-action" id="locationHelpDone" type="button">ปิด</button>
           </div>
         </section>
       </div>
-      <div class="location-inline-notice" id="locationInlineNotice" role="status" aria-live="polite"><span id="locationInlineText">ตรวจพบการเปลี่ยนแปลงสิทธิ์ Location</span><button id="locationInlineAction" type="button">อัปเดตตอนนี้</button></div>
       <div class="map-hud-bottom">
         <div class="route-pill-bar">
           <select id="routeTarget" aria-label="เลือกจุดหมายปลายทาง">
@@ -2346,94 +2345,7 @@
     const modal=document.getElementById("locationHelp");
     if(modal){modal.classList.remove("open");modal.setAttribute("aria-hidden","true");}
   }
-  let gpsRequestInProgress = false;
-  function locateUser(onSuccess) {
-    if (gpsRequestInProgress) {
-      setStatus("กำลังค้นหาตำแหน่งอยู่ กรุณารอสักครู่");
-      return;
-    }
-    if (!window.isSecureContext && location.hostname !== "localhost") {
-      showLocationHelp("GPS ใช้ได้เฉพาะเว็บไซต์ HTTPS กรุณาเปิด https://southbound27.vercel.app/ โดยตรง");
-      setStatus("GPS ต้องใช้ HTTPS", true);
-      return;
-    }
-    if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== "function") {
-      showLocationHelp("เบราว์เซอร์นี้ไม่รองรับ GPS กรุณาเปิดเว็บด้วย Chrome หรือ Samsung Internet");
-      setStatus("เบราว์เซอร์ไม่รองรับ GPS", true);
-      return;
-    }
 
-    gpsRequestInProgress = true;
-    const button=document.getElementById("pinCurrentLocationBtn");
-    if(button){button.disabled=true;button.textContent="กำลังค้นหา GPS…";}
-    setStatus("กำลังค้นหาตำแหน่งปัจจุบัน…");
-
-    let finished=false;
-    const finish=()=> {
-      if(finished)return;
-      finished=true;
-      gpsRequestInProgress=false;
-      if(button){button.disabled=false;button.textContent="ปักหมุดตำแหน่งปัจจุบัน";}
-    };
-    const success=pos=>{
-      if(finished)return;
-      const lat=Number(pos?.coords?.latitude),lon=Number(pos?.coords?.longitude);
-      if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180){
-        finish();
-        showLocationHelp("GPS ส่งพิกัดไม่ถูกต้อง กรุณาลองใหม่ หรือเลือกตำแหน่งบนแผนที่แทน");
-        setStatus("พิกัด GPS ไม่ถูกต้อง",true);
-        return;
-      }
-      currentPosition={lat,lon};
-      finish();
-      hideLocationHelp();
-      if(mapInstance&&mapReady){
-        try{
-          puckMarker?.setLngLat([lon,lat]);
-          mapInstance.flyTo({center:[lon,lat],zoom:13,pitch:35,duration:900});
-        }catch(_){}
-      }
-      setStatus("อัปเดตตำแหน่งแล้ว · ความแม่นยำประมาณ "+Math.round(pos.coords.accuracy||0)+" เมตร");
-      if(typeof onSuccess==="function")onSuccess(currentPosition);
-    };
-    const failure=err=>{
-      if(finished)return;
-      const code=Number(err?.code);
-      if(code===1){
-        finish();
-        showLocationHelp("เบราว์เซอร์ปฏิเสธสิทธิ์ Location เว็บไซต์ไม่สามารถปลดบล็อกแทนได้ ให้เปิดการตั้งค่าเว็บไซต์ > Location > Allow แล้วกลับมากดลองอีกครั้ง หรือเลือกตำแหน่งบนแผนที่แทน");
-        setStatus("GPS ถูกบล็อกโดยสิทธิ์เว็บไซต์",true);
-        return;
-      }
-      if(code===2||code===3){
-        // Retry once with a network-assisted, lower-accuracy fix. This helps indoors
-        // and on Android devices where a cold high-accuracy GPS fix times out.
-        navigator.geolocation.getCurrentPosition(success,finalFailure,{
-          enableHighAccuracy:false,timeout:20000,maximumAge:60000
-        });
-        return;
-      }
-      finalFailure(err);
-    };
-    const finalFailure=err=>{
-      if(finished)return;
-      finish();
-      const code=Number(err?.code);
-      const message=code===2
-        ?"มือถือยังหาตำแหน่งไม่พบ · เปิด Location ของเครื่องและลองอีกครั้ง หรือเลือกตำแหน่งบนแผนที่แทน"
-        :code===3
-        ?"ค้นหา GPS ใช้เวลานานเกินไป · เปิด Wi‑Fi/Location แล้วลองอีกครั้ง หรือเลือกตำแหน่งบนแผนที่แทน"
-        :"GPS ไม่สำเร็จ (รหัส "+(code||"ไม่ทราบ")+") · ลองใหม่หรือเลือกตำแหน่งบนแผนที่แทน";
-      showLocationHelp(message);
-      setStatus(message,true);
-    };
-
-    // Request directly inside the click handler. Do not await Permissions API first:
-    // Android WebView/Chrome may suppress the permission prompt after an async hop.
-    navigator.geolocation.getCurrentPosition(success,failure,{
-      enableHighAccuracy:true,timeout:12000,maximumAge:0
-    });
-  }
 
 
   const EV_BASE_RANGE_KM = 460;
@@ -2629,16 +2541,7 @@
   }
   document.getElementById("updateTripMapBtn")?.addEventListener("click",updateTripMapData);
 
-  function pinCurrentLocation() {
-    locateUser(position => {
-      const name="ตำแหน่งปัจจุบัน";
-      const id="current-"+Date.now();
-      pins.push({id,name,category:"other",lat:position.lat,lng:position.lon,note:"GPS · บันทึก "+new Date().toLocaleString("th-TH")});
-      const saved=savePins();
-      document.getElementById("mapPinPanel")?.classList.add("open");
-      if(saved) setStatus("อัปเดตและปักหมุดตำแหน่งปัจจุบันแล้ว");
-    });
-  }
+
 
   function initMap() {
     if (!window.maplibregl) {
@@ -2773,7 +2676,6 @@
   document.getElementById("nav3dBtn")?.addEventListener("click", toggle3D);
   document.getElementById("simDriveBtn")?.addEventListener("click", toggleSimDrive);
 
-  document.getElementById("locationRetryBtn")?.addEventListener("click", () => { hideLocationHelp(); updateTripMapData(); });
   document.getElementById("locationCheckBtn")?.addEventListener("click", async () => {
     const state=await checkLocationPermission();
     if(state==="denied") {
@@ -2784,34 +2686,6 @@
     hideLocationHelp();
     updateTripMapData();
   });
-  document.getElementById("locationInlineAction")?.addEventListener("click", async () => {
-    const state=await checkLocationPermission();
-    if(state==="denied") {
-      showLocationHelp("สิทธิ์ Location ยังถูกบล็อกอยู่ กรุณาเปิดการตั้งค่าเว็บไซต์ > Permissions > Location > Allow แล้วกลับมากดตรวจสอบอีกครั้ง");
-      return;
-    }
-    hideLocationNotice();
-    updateTripMapData();
-  });
-  const refreshLocationPermission = async () => {
-    const state=await checkLocationPermission();
-    const action=document.getElementById("locationInlineAction");
-    if(state==="granted") {
-      if(action)action.textContent="อัปเดตตอนนี้";
-      showLocationNotice("เปิดสิทธิ์ Location แล้ว · กดเพื่ออัปเดตตำแหน่งปัจจุบัน");
-      if(document.getElementById("locationHelp")?.classList.contains("open")) {
-        showLocationHelp("ตรวจพบว่าอนุญาต Location แล้ว กด “ตรวจสอบสิทธิ์และอัปเดตตำแหน่ง” เพื่อดึงพิกัดล่าสุด");
-      }
-    } else if(state==="denied") {
-      if(action)action.textContent="วิธีแก้";
-      showLocationNotice("Location ยังถูกบล็อก · แตะเพื่อดูวิธีเปิดสิทธิ์");
-    } else {
-      if(action)action.textContent="ลองอีกครั้ง";
-      showLocationNotice("ตรวจสอบสิทธิ์ Location อีกครั้งได้");
-    }
-  };
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshLocationPermission();});
-  window.addEventListener("focus",refreshLocationPermission);
 
   document.getElementById("locationManualPinBtn")?.addEventListener("click", () => {
     hideLocationHelp();
