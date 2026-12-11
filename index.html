@@ -115,6 +115,15 @@
       letter-spacing: -0.02em;
       white-space: nowrap;
     }
+    .brand-trip-tag{
+      display:inline-flex;align-items:center;min-height:20px;padding:0 8px;
+      border:1px solid rgba(0,212,255,.42);border-left:2px solid var(--f1-red);
+      background:linear-gradient(90deg,rgba(255,59,31,.10),rgba(0,212,255,.08));
+      color:#bcefff;font:700 9px/1 "JetBrains Mono",monospace;letter-spacing:.14em;
+      white-space:nowrap;transform:skewX(-10deg)
+    }
+    .brand-trip-tag::first-letter{transform:skewX(10deg)}
+    @media(max-width:560px){.brand-trip-tag{font-size:8px;padding:0 6px;letter-spacing:.08em}}
     .brand-sub {
       color: var(--muted);
       font: 600 10px/1 "JetBrains Mono", monospace;
@@ -1426,6 +1435,7 @@
     <div class="brand-group">
       <span class="f1-badge">SB27</span>
       <span class="brand-title">SOUTHBOUND 27</span>
+      <span class="brand-trip-tag">ATHPOL TRIP</span>
 
     </div>
     <div class="pit-telemetry-pills">
@@ -2230,9 +2240,10 @@
         type: "hillshade",
         source: "sb27-terrain-dem",
         paint: {
-          "hillshade-exaggeration": 0.42,
-          "hillshade-shadow-color": "#07111b",
-          "hillshade-highlight-color": "#8ca8b8",
+          "hillshade-exaggeration": 0.9,
+          "hillshade-shadow-color": "#02070d",
+          "hillshade-highlight-color": "#7898aa",
+          "hillshade-accent-color": "#183346",
           "hillshade-illumination-direction": 315,
           "hillshade-illumination-anchor": "map"
         }
@@ -2409,21 +2420,24 @@
       if (is3DMode) {
         ensureTerrainSource();
         if (mapInstance.getSource("sb27-terrain-dem") && typeof mapInstance.setTerrain === "function") {
-          mapInstance.setTerrain({ source: "sb27-terrain-dem", exaggeration: 1.45 });
+          mapInstance.setTerrain({ source: "sb27-terrain-dem", exaggeration: 2.15 });
+          if(mapInstance.getLayer("sb27-terrain-hillshade")){
+            mapInstance.setPaintProperty("sb27-terrain-hillshade","hillshade-exaggeration",0.95);
+          }
         }
       } else if (typeof mapInstance.setTerrain === "function") {
         mapInstance.setTerrain(null);
       }
       mapInstance.easeTo({
-        pitch: is3DMode ? 68 : 15,
-        bearing: is3DMode ? -14 : 0,
-        duration: 900,
+        pitch: is3DMode ? 64 : 15,
+        bearing: is3DMode ? -8 : 0,
+        duration: 1250,
         essential: true
       });
     } catch (_) {
       setStatus("อุปกรณ์หรือแผนที่ไม่รองรับ Terrain 3D · ใช้มุมเอียงแทน", true);
     }
-    setStatus(is3DMode ? "3D TERRAIN · ภูเขาและระดับความสูง" : "กลับสู่มุมมองแผนที่มาตรฐาน");
+    setStatus(is3DMode ? "3D TERRAIN · แสดงมิติภูเขา ความสูง และแนวภูมิประเทศ" : "กลับสู่มุมมองแผนที่มาตรฐาน");
   }
 
   function updateDriveControls() {
