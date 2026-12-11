@@ -1511,6 +1511,45 @@
   .timing-tower{border:0!important;background:transparent!important;border-radius:0!important;overflow:visible!important}
   .tower-row:first-child{border-top:1px solid rgba(255,255,255,.1)}
   @media(max-width:600px){.tower-toggle-wide{grid-template-columns:1fr 18px;gap:4px 10px}.tower-toggle-hint{grid-column:1;text-align:left}.tower-toggle-wide svg{grid-column:2;grid-row:1/3}}
+  
+  /* Vertical journey timeline: one expanded day at a time, no duplicated sector cards */
+  .sector-strip,#activeSectorCard{display:none!important}
+  .journey-timeline-shell{border:0!important;background:transparent!important;padding:0!important;margin:4px 0 20px!important}
+  .journey-timeline-head{display:flex;align-items:end;justify-content:space-between;gap:12px;padding:8px 2px 14px;border-bottom:1px solid rgba(255,255,255,.13)}
+  .journey-kicker{font:700 10px/1.4 "JetBrains Mono",monospace;letter-spacing:.12em;color:#00d4ff}
+  .journey-timeline-head h3{margin:3px 0 0;font:700 19px/1.2 "Space Grotesk","Anuphan",sans-serif;letter-spacing:.035em;color:#f4f7fb}
+  .journey-count{font:700 10px "JetBrains Mono",monospace;color:#9aa4b3;white-space:nowrap}
+  .journey-count i{display:inline-block;width:4px;height:4px;margin:0 5px 2px;border-radius:50%;background:#ff3b1f}
+  .journey-timeline{padding:8px 0 0}
+  .journey-day{position:relative;display:grid;grid-template-columns:1fr;margin:0}
+  .journey-day-trigger{width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) 18px;gap:12px;align-items:stretch;text-align:left;padding:13px 8px 13px 2px;border:0;border-bottom:1px solid rgba(255,255,255,.09);background:transparent;color:#eef2f7;cursor:pointer}
+  .journey-rail{position:relative;display:flex;justify-content:center}
+  .journey-dot{width:11px;height:11px;margin-top:5px;border:2px solid var(--day-color);border-radius:50%;background:#0b0e14;box-shadow:0 0 9px color-mix(in srgb,var(--day-color),transparent 45%);z-index:1}
+  .journey-line{position:absolute;top:17px;bottom:-14px;width:1px;background:linear-gradient(var(--day-color),rgba(255,255,255,.08))}
+  .journey-day:last-child .journey-line{display:none}
+  .journey-day-main{min-width:0;display:flex;flex-direction:column;gap:5px}
+  .journey-day-meta{display:flex;align-items:center;gap:9px;font:600 11px "JetBrains Mono",monospace;color:#9aa4b3}
+  .journey-day-meta b{color:var(--day-color);font-size:12px}
+  .journey-day-meta em{margin-left:auto;font-style:normal;font-size:9px;letter-spacing:.04em;color:var(--day-color);white-space:nowrap}
+  .journey-day-main strong{font:650 16px/1.35 "Anuphan",sans-serif;color:#e9edf3}
+  .journey-day-main small{font:400 12px/1.45 "Anuphan",sans-serif;color:#929baa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .journey-chevron{width:17px;height:17px;margin-top:9px;fill:none;stroke:#82909e;stroke-width:2;transition:transform .2s}
+  .journey-day.is-open .journey-chevron{transform:rotate(180deg);stroke:var(--day-color)}
+  .journey-day.is-active .journey-day-trigger{background:linear-gradient(90deg,color-mix(in srgb,var(--day-color),transparent 92%),transparent 75%)}
+  .journey-day.is-active .journey-day-main strong{color:#fff}
+  .journey-day-detail{margin:0 0 0 38px;padding:4px 8px 16px 0;border-bottom:1px solid rgba(255,255,255,.1);animation:f1SectorIn .22s ease-out}
+  .journey-day-detail[hidden]{display:none!important}
+  .journey-day-detail>p{margin:2px 0 12px;color:#9aa4b3;font:400 13px/1.5 "Anuphan",sans-serif}
+  .journey-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:11px 0;border-top:1px solid rgba(255,255,255,.1);border-bottom:1px solid rgba(255,255,255,.1)}
+  .journey-stats span{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .journey-stats small{font:400 10px "Anuphan",sans-serif;color:#8f99a8}
+  .journey-stats b{font:700 14px "JetBrains Mono",monospace;color:#f3f6fa;white-space:nowrap}
+  .journey-actions{display:flex;align-items:center;gap:14px;padding-top:12px}
+  .journey-actions button,.journey-actions a{border:0;background:none;padding:0;color:#00d4ff;font:600 12px "Anuphan",sans-serif;text-decoration:none;cursor:pointer}
+  .journey-actions a{color:#ff725b}
+  .journey-footnote{margin:12px 2px 0;color:#778291;font:400 10px/1.5 "Anuphan",sans-serif}
+  @media(max-width:600px){.journey-timeline-head h3{font-size:17px}.journey-day-main strong{font-size:15px}.journey-day-trigger{gap:9px;padding:12px 4px 12px 0}.journey-day-detail{margin-left:32px}.journey-stats b{font-size:12px}.journey-day-meta{font-size:10px}}
+
   </style>
 </head>
 <body>
@@ -1567,20 +1606,8 @@
           ระยะทางรวม (~2,111 กม.) และระยะต่อการชาร์จ (~460 กม.) เป็นค่าประเมิน ไม่ใช่การรับประกัน ระยะทางจริงขึ้นกับรถ สภาพถนน ความเร็ว อากาศ และการใช้พลังงาน · เดินทางแบบ Slow Travel ให้เวลากับธรรมชาติ อาหารท้องถิ่น และการพักผ่อน · DAY 01–10 เป็นโครงร่างตามเส้นทางหลัก
         </div>
 
-        <!-- Horizontal S01-S10 Selector -->
-        <div class="sector-strip" id="sectorStrip"></div>
-
-        <!-- Single-Focus Active Day Card -->
-        <article class="active-sector-card" id="activeSectorCard"></article>
-
-        <!-- Expanded F1 Timing Tower (Shows Stay & Status Details for Every Day) -->
-        <div class="timing-tower" id="timingTower">
-          <button class="tower-toggle tower-toggle-wide" id="toggleTowerBtn" type="button" aria-expanded="false" aria-controls="timingTowerBody">
-            <span class="tower-toggle-main">กำหนดการเดินทาง <b>10 วัน</b></span>
-            <span class="tower-toggle-hint" id="towerToggleLabel">แตะเพื่อดูรายละเอียดทั้งหมด</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <div id="timingTowerBody" hidden></div>
+        <div class="timing-tower journey-timeline-shell" id="timingTower">
+          <div id="timingTowerBody"></div>
         </div>
       </section>
 
@@ -1895,6 +1922,7 @@
 
   let activeDay = 1;
   let hasCheckpointSelection = false;
+  let expandedTimelineDay = 1;
   let isSectorCardCollapsed = false;
   let isTimingTowerCollapsed = true;
   let mapInstance = null;
@@ -2003,165 +2031,58 @@
   }
 
   function renderItineraryUI(animateSector = false) {
-    const strip = document.getElementById("sectorStrip");
-    const card = document.getElementById("activeSectorCard");
-    const tower = document.getElementById("timingTowerBody");
-    if (!strip || !card || !tower) return;
-
-    const current = tripDays.find(d => d.day === activeDay) || tripDays[0];
-    const stopObj = routeStops.find(s => s.id === current.stop) || routeStops[2];
-    const progressPct = Math.round((current.day / tripDays.length) * 100);
-
-    strip.innerHTML = tripDays.map(d => `
-      <button class="sector-btn ${d.day === activeDay ? "active" : ""}" type="button" data-day="${d.day}">
-        <span class="s-code"><span>${d.shortCode}</span><span class="s-dot" style="background:${d.color}"></span></span>
-        <span class="s-city">${d.shortCity}</span>
-      </button>
-    `).join("");
-
-    card.style.borderColor = current.color;
-    card.classList.toggle("collapsed", isSectorCardCollapsed);
-    if (animateSector) {
-      card.classList.remove("sector-animating");
-      void card.offsetWidth;
-      card.classList.add("sector-animating");
-    }
-
-    card.innerHTML = `
-      <div class="asc-top">
-        <div>
-          <div class="asc-kicker" style="color:${current.color}">
-            <span>SECTOR ${String(current.day).padStart(2, "0")} / 10</span>
-            <span>· ${current.date} 2027</span>
-          </div>
-          <h2 class="asc-title">${current.title}</h2>
-          <div class="asc-route">${current.route}</div>
-        </div>
-        <div class="asc-top-right">
-          <button class="collapse-toggle-btn" id="toggleSectorCardBtn" type="button" aria-expanded="${!isSectorCardCollapsed}" title="${isSectorCardCollapsed ? "กางแผงข้อมูล Telemetry" : "พับแผงข้อมูล Telemetry"}">
-            <span class="pit-fold-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span>${isSectorCardCollapsed ? "กางแผง" : "พับแผง"}</span>
-            <svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>
-          </button>
-          <div class="asc-lap-num">${String(current.day).padStart(2, "0")}</div>
-        </div>
+    const tower=document.getElementById("timingTowerBody");
+    if(!tower)return;
+    const current=tripDays.find(d=>d.day===activeDay)||tripDays[0];
+    const energy=getEnergyPlan();
+    tower.hidden=false;
+    tower.innerHTML=`
+      <div class="journey-timeline-head">
+        <div><span class="journey-kicker">ATHPOL TRIP / ROUTE PLAN</span><h3>JOURNEY TIMELINE</h3></div>
+        <span class="journey-count">10 DAYS <i></i> 9 NIGHTS</span>
       </div>
-
-      <div class="pit-fold-frame">
-        <div class="pit-fold-header">
-          <span class="pit-fold-tag">
-            <span>PIT TELEMETRY DRAWER</span>
-            <span style="color:var(--muted)">· ${isSectorCardCollapsed ? "COMPACT STRIP" : "FULL TELEMETRY"}</span>
-          </span>
-          <span class="mono" style="font-size:9px;color:${current.color}">${current.code}</span>
-        </div>
-
-        <div class="pit-compact-strip">
-          <div class="pit-compact-info">
-            <div class="pit-compact-stay thai">${current.stay}</div>
-            <div class="pit-compact-sub">${current.status}</div>
-          </div>
-          <div class="pit-compact-actions">
-            <button class="compact-icon-btn" type="button" id="compactFocusBtn" title="โฟกัสช่วงนี้บนแผนที่" aria-label="โฟกัสช่วงนี้บนแผนที่">
-              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-            </button>
-            <a class="compact-icon-btn go" href="${googleDirectionsUrl(stopObj)}" target="_blank" rel="noopener" title="เปิด Google Maps" aria-label="เปิด Google Maps">
-              <svg viewBox="0 0 24 24"><path d="M5 19 19 5M10 5h9v9"/></svg>
-            </a>
-          </div>
-        </div>
-
-        <div class="asc-collapsible">
-          <div class="asc-collapsible-inner">
-            <div class="sector-progress-wrap">
-              <div class="sector-progress-meta">
-                <span>TRIP PROGRESS</span>
-                <span>DAY ${String(current.day).padStart(2, "0")} OF 10 (${progressPct}%)</span>
-              </div>
-              <div class="sector-progress-track">
-                <div class="sector-progress-fill" style="width:${progressPct}%"></div>
-              </div>
-            </div>
-
-            <section class="energy-route-panel" aria-label="ระยะทางและแบตเตอรี่แต่ละจุด">
-              <div class="energy-route-head"><b>ระยะทางและแบตเตอรี่รายจุด</b><span>เริ่ม 100% · สำรอง 20%</span></div>
-              <div class="energy-route-list">
-                ${getEnergyPlan().map((item,index)=>{
-                  const leg=item.legKm===null?"—":item.legKm.toFixed(0)+" กม.";
-                  const used=item.usedPct===null?"—":item.usedPct.toFixed(1)+"%";
-                  const remaining=index===0?"100%":item.needsCharge?"ชาร์จ":Math.max(0,item.remainingPct).toFixed(1)+"%";
-                  const status=index===0?"START":item.needsCharge?"CHARGE REQUIRED":"";
-                  const statusColor=item.needsCharge?"#ffb020":"#00e676";
-                  return `<div class="energy-route-row">
-                    <div class="energy-route-name"><span class="energy-route-index">${String(index).padStart(2,"0")}</span><b>${item.stop.name}</b><small>${index===0?"จุดเริ่มต้น":"สะสม "+item.cumulativeKm.toFixed(0)+" กม."}</small></div>
-                    ${index===0
-                      ? '<div class="energy-route-start"><span class="energy-mini-icon start" title="จุดเริ่มต้น" aria-label="จุดเริ่มต้น">S</span><span>เริ่มต้น · แบตเตอรี่ 100%</span></div>'
-                      : `<div class="energy-route-metrics" aria-label="ข้อมูลระยะทางและแบตเตอรี่">
-                          <span title="ระยะทางช่วงนี้"><i class="energy-mini-icon"><svg viewBox="0 0 16 16"><path d="M2 12 6 4l3 5 2-3 3 6"/></svg></i><b>${leg}</b></span>
-                          <span title="ใช้แบตเตอรี่"><i class="energy-mini-icon"><svg viewBox="0 0 16 16"><path d="M6 2h4v2h2v10H4V4h2zM8 6l-2 3h2l-1 2 3-4H8z"/></svg></i><b>${used}</b></span>
-                          <span title="แบตเตอรี่คงเหลือ"><i class="energy-mini-icon battery"><svg viewBox="0 0 16 16"><rect x="2" y="4" width="11" height="8" rx="1.5"/><path d="M13 6h1.5v4H13M4 6v4"/></svg></i><b>${remaining}</b></span>
-                        </div>`}
-                    ${status?'<div class="energy-route-state" style="color:'+statusColor+'">'+status+'</div>':""}
-                  </div>`;
-                }).join("")}
-              </div>
-              <p class="energy-route-note">ประมาณการจากระยะ 460 กม. ต่อแบต 100% และยังไม่รวมการชาร์จระหว่างทาง</p>
-            </section>
-            <div class="asc-actions">
-              <button class="f1-btn primary" type="button" id="focusLegBtn">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-                <span>โฟกัสช่วงนี้บนแผนที่</span>
+      <div class="journey-timeline">
+        ${tripDays.map(d=>{
+          const isOpen=expandedTimelineDay===d.day;
+          const stop=routeStops.find(x=>x.id===d.stop)||routeStops[0];
+          const idx=routeStops.findIndex(x=>x.id===d.stop);
+          const e=energy[idx]||{};
+          const leg=e.legKm==null?"—":Math.round(e.legKm)+" กม.";
+          const used=e.usedPct==null?"—":e.usedPct.toFixed(1)+"%";
+          const remain=idx===0?"100%":e.needsCharge?"ต้องชาร์จ":Math.max(0,e.remainingPct||0).toFixed(1)+"%";
+          return `
+            <article class="journey-day ${isOpen?"is-open":""} ${d.day===activeDay?"is-active":""}" style="--day-color:${d.color}">
+              <button class="journey-day-trigger" type="button" data-day="${d.day}" aria-expanded="${isOpen}">
+                <span class="journey-rail"><i class="journey-dot"></i><i class="journey-line"></i></span>
+                <span class="journey-day-main">
+                  <span class="journey-day-meta"><b>${d.code}</b><span>${d.date} FEB 2027</span><em>${d.tag}</em></span>
+                  <strong>${d.title}</strong>
+                  <small>${d.stay}</small>
+                </span>
+                <svg class="journey-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
               </button>
-              <a class="f1-btn" href="${googleDirectionsUrl(stopObj)}" target="_blank" rel="noopener">
-                <svg viewBox="0 0 24 24"><path d="M5 19 19 5M10 5h9v9"/></svg>
-                <span>Google Maps</span>
-              </a>
-            </div>
-          </div>
-        </div>
+              <div class="journey-day-detail" ${isOpen?"":"hidden"}>
+                <p>${d.status}</p>
+                <div class="journey-stats">
+                  <span><small>ระยะช่วงนี้</small><b>${leg}</b></span>
+                  <span><small>ใช้แบต</small><b>${used}</b></span>
+                  <span><small>แบตคงเหลือ*</small><b>${remain}</b></span>
+                </div>
+                <div class="journey-actions">
+                  <button type="button" class="journey-focus" data-focus-day="${d.day}">โฟกัสบนแผนที่</button>
+                  <a href="${googleDirectionsUrl(stop)}" target="_blank" rel="noopener">เปิด Google Maps ↗</a>
+                </div>
+              </div>
+            </article>`;
+        }).join("")}
       </div>
+      <p class="journey-footnote">* คำนวณจากระยะประเมิน 460 กม. ต่อแบตเตอรี่ 100% ยังไม่รวมการชาร์จระหว่างทาง · ค่าจริงขึ้นกับสภาพการขับขี่</p>
     `;
-
-    tower.innerHTML = tripDays.map(d => `
-      <button class="tower-row ${d.day === activeDay ? "active" : ""}" type="button" data-day="${d.day}">
-        <div class="tr-top">
-          <span class="tr-lap-meta">
-            <span class="tr-dot" style="background:${d.color}"></span>
-            <span>${d.code} · ${d.date}</span>
-          </span>
-          <span class="pit-tag ${d.tagClass}">${d.tag}</span>
-        </div>
-        <div class="tr-route-title">${d.title}</div>
-        <div class="tr-detail-lines">
-          <div class="tr-stay thai"><b>STAY</b>${d.stay}</div>
-          <div class="tr-status-note">${d.status}</div>
-        </div>
-      </button>
-    `).join("");
-
-    document.getElementById("toggleSectorCardBtn")?.addEventListener("click", () => {
-      isSectorCardCollapsed = !isSectorCardCollapsed;
-      card.classList.toggle("collapsed", isSectorCardCollapsed);
-      const btn = document.getElementById("toggleSectorCardBtn");
-      if (btn) {
-        btn.setAttribute("aria-expanded", String(!isSectorCardCollapsed));
-        btn.title = isSectorCardCollapsed ? "กางแผงข้อมูล Telemetry" : "พับแผงข้อมูล Telemetry";
-        const labels = btn.querySelectorAll("span");
-        if (labels[1]) labels[1].textContent = isSectorCardCollapsed ? "กางแผง" : "พับแผง";
-      }
-      scheduleMapResize();
-    });
-
-    const towerBtn=document.getElementById("toggleTowerBtn");
-    const towerBody=document.getElementById("timingTowerBody");
-    if(towerBtn){
-      towerBtn.setAttribute("aria-expanded",String(!isTimingTowerCollapsed));
-      if(towerBody)towerBody.hidden=isTimingTowerCollapsed;
-      const towerLabel=document.getElementById("towerToggleLabel");
-      if(towerLabel)towerLabel.textContent=isTimingTowerCollapsed?"แตะเพื่อดูรายละเอียดทั้งหมด":"แตะเพื่อปิดรายการ";
-    }
-    document.getElementById("compactFocusBtn")?.addEventListener("click", () => selectDay(activeDay, true));
-    document.getElementById("focusLegBtn")?.addEventListener("click", () => selectDay(activeDay, true));
+    const title=document.querySelector(".journey-timeline-head h3");
+    if(title)title.textContent="JOURNEY TIMELINE";
+    document.getElementById("hudHeadline")?.replaceChildren(document.createTextNode(`SECTOR ${String(current.day).padStart(2,"0")} · ${current.title}`));
+    const sub=document.getElementById("hudSubline");
+    if(sub)sub.textContent=`${current.date} · ${current.stay}`;
   }
 
   function highlightLeg(fromId, toId) {
@@ -2190,6 +2111,7 @@
 
   function selectDay(day, flyToStop = true) {
     activeDay = day;
+    expandedTimelineDay = day;
     hasCheckpointSelection = true;
     renderItineraryUI(true);
 
@@ -3054,8 +2976,13 @@ document.getElementById("pinCloseIcon")?.addEventListener("click",()=>document.g
   });
 
   document.getElementById("timingTowerBody")?.addEventListener("click", e => {
-    const row = e.target.closest("[data-day]");
-    if (row) selectDay(Number(row.dataset.day), true);
+    const focus=e.target.closest("[data-focus-day]");
+    if(focus){selectDay(Number(focus.dataset.focusDay),true);return;}
+    const row=e.target.closest("[data-day]");
+    if(!row)return;
+    const day=Number(row.dataset.day);
+    if(day===activeDay&&expandedTimelineDay===day){expandedTimelineDay=null;renderItineraryUI();}
+    else selectDay(day,true);
   });
 
   document.getElementById("toggleNoteBtn")?.addEventListener("click", () => {
