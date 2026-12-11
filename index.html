@@ -1,0 +1,2393 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090a0d">
+  <meta name="description" content="SOUTHBOUND 27 — THE SLOW ROUTE | 20 February – 1 March 2027">
+  <title>SOUTHBOUND 27 — THE SLOW ROUTE | ATHPOL TRIP</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090a0d;
+      --surface: #111319;
+      --surface-2: #171a22;
+      --glass: rgba(15, 17, 24, 0.88);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-hi: rgba(255, 255, 255, 0.2);
+      --ink: #f4f6fa;
+      --muted: #8b93a4;
+      --f1-red: #ff3b1f;
+      --f1-red-glow: rgba(255, 59, 31, 0.24);
+      --sector-green: #00e676;
+      --sector-yellow: #ffd600;
+      --sector-purple: #b388ff;
+      --sector-cyan: #00d4ff;
+      --radius: 14px;
+      --ease-f1: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-snap: cubic-bezier(0.2, 0.9, 0.25, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Inter", "Anuphan", system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Subtle carbon micro-grid */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    button, a, select { font: inherit; color: inherit; }
+    a { text-decoration: none; }
+    .mono { font-family: "JetBrains Mono", monospace; }
+    .display { font-family: "Space Grotesk", "Inter", sans-serif; }
+    .thai { font-family: "Anuphan", "Inter", sans-serif; }
+
+    /* App Shell */
+    .cockpit-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* F1 Pit-Wall Top Status Header */
+    .pit-topbar {
+      flex: 0 0 52px;
+      height: 52px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #0c0e13;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .f1-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: var(--f1-red);
+      color: #fff;
+      font: 700 11px/1 "Space Grotesk", sans-serif;
+      letter-spacing: 0.06em;
+      clip-path: polygon(0 0, 100% 0, 93% 100%, 0% 100%);
+      box-shadow: 0 0 16px rgba(255, 59, 31, 0.35);
+    }
+    .brand-title {
+      font: 700 14px/1 "Space Grotesk", sans-serif;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand-sub {
+      color: var(--muted);
+      font: 600 10px/1 "JetBrains Mono", monospace;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    /* 5 F1 Starting Lights */
+    .f1-lights {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 99px;
+      background: #141720;
+      border: 1px solid var(--border);
+    }
+    .f1-light {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--f1-red);
+      box-shadow: 0 0 7px rgba(255, 59, 31, 0.85);
+      animation: lightPulse 2.6s infinite ease-in-out;
+    }
+    .f1-light:nth-child(2) { animation-delay: 0.15s; }
+    .f1-light:nth-child(3) { animation-delay: 0.3s; }
+    .f1-light:nth-child(4) { animation-delay: 0.45s; }
+    .f1-light:nth-child(5) { animation-delay: 0.6s; }
+    @keyframes lightPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .pit-telemetry-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font: 600 10.5px/1 "JetBrains Mono", monospace;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .status-chip.track-green {
+      border-color: rgba(0, 230, 118, 0.32);
+      color: var(--sector-green);
+      background: rgba(0, 230, 118, 0.07);
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--sector-green);
+      box-shadow: 0 0 8px var(--sector-green);
+    }
+
+    /* Main Split Grid */
+    .pit-workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 420px minmax(0, 1fr);
+    }
+
+    /* Left Telemetry Column */
+    .telemetry-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: rgba(11, 13, 18, 0.95);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 12px 14px 20px;
+      gap: 10px;
+    }
+    .telemetry-pane::-webkit-scrollbar { width: 4px; }
+    .telemetry-pane::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
+
+    /* Mode Switcher */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      flex: 0 0 auto;
+    }
+    .mode-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 6px;
+      border-radius: 7px;
+      font: 600 11px/1.1 "Anuphan", "Inter", sans-serif;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.18s var(--ease-f1), color 0.15s ease, background 0.15s ease, box-shadow 0.2s ease;
+    }
+    .mode-tab svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; transition: transform 0.22s var(--ease-f1); }
+    .mode-tab:hover {
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.03);
+      transform: translateY(-1px);
+    }
+    .mode-tab:hover svg { transform: scale(1.08); }
+    .mode-tab:active { transform: translateY(1px) scale(0.96); transition-duration: 0.06s; }
+    .mode-tab.active {
+      background: var(--surface-2);
+      color: #fff;
+      border: 1px solid rgba(255, 59, 31, 0.45);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 0 14px rgba(255,59,31,0.16);
+      animation: f1SnapPulse 0.28s var(--ease-snap);
+    }
+    .mode-tab.active svg { color: var(--f1-red); transform: scale(1.06); }
+
+    @keyframes f1SnapPulse {
+      0% { transform: scale(0.965); }
+      60% { transform: scale(1.018); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes f1SectorIn {
+      0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.99);
+      }
+      72% {
+        opacity: 1;
+        transform: translateY(-1px) scale(1.003);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes f1ScanSweep {
+      0% { transform: translateX(-115%) skewX(-18deg); opacity: 0; }
+      35% { opacity: 0.42; }
+      100% { transform: translateX(225%) skewX(-18deg); opacity: 0; }
+    }
+
+    /* Single-Row F1 Telemetry Strip */
+    .f1-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--f1-red);
+      border-radius: 9px;
+      flex: 0 0 auto;
+    }
+    .f1-strip-cell span {
+      display: block;
+      font: 600 8.5px/1 "JetBrains Mono", monospace;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+    .f1-strip-cell strong {
+      display: block;
+      margin-top: 3px;
+      font: 700 12px/1.1 "Space Grotesk", "Anuphan", sans-serif;
+      color: var(--ink);
+    }
+
+    /* Tab Panels */
+    .tab-panel { display: none; flex-direction: column; gap: 10px; }
+    .tab-panel.active { display: flex; animation: f1SectorIn 0.24s var(--ease-f1); }
+
+    /* Horizontal Sector Selector (S01 - S10) */
+    .sector-bar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font: 600 10px/1 "JetBrains Mono", monospace;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+    .note-pill-btn {
+      border: 1px solid rgba(255, 214, 0, 0.35);
+      background: rgba(255, 214, 0, 0.08);
+      color: var(--sector-yellow);
+      border-radius: 99px;
+      padding: 3px 8px;
+      font: 600 10px/1 "Anuphan", sans-serif;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease-f1), background 0.15s ease;
+    }
+    .note-pill-btn:hover { background: rgba(255, 214, 0, 0.16); transform: translateY(-1px); }
+    .note-pill-btn:active { transform: translateY(1px) scale(0.94); }
+
+    .disclaimer-drawer {
+      display: none;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: rgba(255, 214, 0, 0.08);
+      border: 1px solid rgba(255, 214, 0, 0.25);
+      color: #f3e5ab;
+      font-size: 11px;
+      line-height: 1.48;
+    }
+    .disclaimer-drawer.open { display: block; animation: f1SectorIn 0.24s var(--ease-f1); }
+
+    .sector-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 3px;
+      scrollbar-width: none;
+    }
+    .sector-strip::-webkit-scrollbar { display: none; }
+
+    .sector-btn {
+      flex: 0 0 auto;
+      min-width: 68px;
+      padding: 7px 9px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.18s var(--ease-f1), border-color 0.16s ease, background 0.16s ease, box-shadow 0.2s ease;
+    }
+    .sector-btn:hover {
+      border-color: var(--border-hi);
+      background: var(--surface-2);
+      transform: translateY(-2px);
+    }
+    .sector-btn:active {
+      transform: translateY(1px) scale(0.94);
+      transition-duration: 0.06s;
+    }
+    .sector-btn .s-code {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font: 700 10px/1 "JetBrains Mono", monospace;
+      color: var(--muted);
+    }
+    .sector-btn .s-dot { width: 6px; height: 6px; border-radius: 50%; transition: transform 0.2s ease; }
+    .sector-btn:hover .s-dot { transform: scale(1.35); }
+    .sector-btn .s-city {
+      display: block;
+      margin-top: 4px;
+      font: 600 11px/1.1 "Anuphan", sans-serif;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .sector-btn.active {
+      background: linear-gradient(135deg, rgba(255,59,31,0.22), rgba(23,26,34,0.98));
+      border-color: var(--f1-red);
+      transform: translateY(-2px);
+      box-shadow: 0 5px 18px rgba(255, 59, 31, 0.26);
+    }
+    .sector-btn.active:active { transform: translateY(1px) scale(0.94); }
+    .sector-btn.active .s-code { color: #ff8a75; }
+
+    /* HERO FOCUS CARD: Active Sector Telemetry (Collapsible) */
+    .active-sector-card {
+      position: relative;
+      border-radius: var(--radius);
+      padding: 14px 15px;
+      background: linear-gradient(155deg, #171b24 0%, #101218 100%);
+      border: 1px solid rgba(255, 59, 31, 0.45);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, padding 0.25s var(--ease-f1);
+    }
+    .active-sector-card.sector-animating {
+      animation: f1SectorIn 0.34s var(--ease-f1);
+    }
+    .active-sector-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--f1-red), var(--sector-yellow), var(--sector-cyan));
+    }
+    .active-sector-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+      pointer-events: none;
+      opacity: 0;
+    }
+    .active-sector-card.sector-animating::after {
+      animation: f1ScanSweep 0.65s var(--ease-f1);
+    }
+
+    /* F1 Pit-Wall Telemetry Fold / Accordion HUD */
+    .pit-fold-frame {
+      position: relative;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(255, 59, 31, 0.14) 0%, rgba(12, 14, 20, 0.96) 36%, rgba(18, 22, 31, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 12px;
+      margin-top: 10px;
+      transition: border-color 0.24s ease, background 0.24s ease, box-shadow 0.24s ease;
+    }
+    .pit-fold-frame::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--f1-red);
+      box-shadow: 0 0 10px rgba(255, 59, 31, 0.75);
+    }
+    .active-sector-card.collapsed .pit-fold-frame {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.02),
+        rgba(255, 255, 255, 0.02) 8px,
+        rgba(255, 59, 31, 0.04) 8px,
+        rgba(255, 59, 31, 0.04) 16px
+      );
+      border-color: rgba(255, 59, 31, 0.34);
+    }
+
+    .pit-fold-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-left: 6px;
+    }
+    .pit-fold-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font: 700 9px/1 "JetBrains Mono", monospace;
+      letter-spacing: 0.08em;
+      color: #ff9c8a;
+    }
+    .pit-fold-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 10px;
+    }
+    .pit-fold-bars i {
+      display: block;
+      width: 2.5px;
+      background: var(--f1-red);
+      border-radius: 1px;
+      transition: height 0.25s var(--ease-f1), background 0.2s ease;
+    }
+    .pit-fold-bars i:nth-child(1) { height: 5px; }
+    .pit-fold-bars i:nth-child(2) { height: 8px; }
+    .pit-fold-bars i:nth-child(3) { height: 10px; }
+    .active-sector-card.collapsed .pit-fold-bars i {
+      height: 4px;
+      background: var(--sector-cyan);
+    }
+
+    /* Compact Pit-Strip shown when folded */
+    .pit-compact-strip {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(9, 11, 16, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .active-sector-card.collapsed .pit-compact-strip {
+      display: flex;
+      animation: f1SectorIn 0.24s var(--ease-f1);
+    }
+    .pit-compact-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .pit-compact-stay {
+      font: 600 11px/1.25 "Anuphan", "Inter", sans-serif;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pit-compact-sub {
+      font: 600 9.5px/1.2 "JetBrains Mono", "Anuphan", monospace;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pit-compact-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex: 0 0 auto;
+    }
+    .compact-icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface-2);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease-f1), background 0.15s ease, border-color 0.15s ease;
+    }
+    .compact-icon-btn.go {
+      background: var(--f1-red);
+      border-color: var(--f1-red);
+      box-shadow: 0 0 12px rgba(255, 59, 31, 0.35);
+    }
+    .compact-icon-btn:hover { transform: translateY(-1px) scale(1.04); border-color: #fff; }
+    .compact-icon-btn:active { transform: translateY(1px) scale(0.92); }
+    .compact-icon-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    .asc-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .asc-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font: 700 10px/1 "JetBrains Mono", monospace;
+      color: var(--f1-red);
+      letter-spacing: 0.08em;
+    }
+    .asc-title {
+      margin: 5px 0 3px;
+      font: 700 16.5px/1.2 "Space Grotesk", "Anuphan", sans-serif;
+      color: #fff;
+    }
+    .asc-route {
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .asc-top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+    .asc-lap-num {
+      font: 700 30px/0.9 "Space Grotesk", sans-serif;
+      letter-spacing: -0.04em;
+      color: rgba(255, 255, 255, 0.16);
+      user-select: none;
+    }
+    .collapse-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 59, 31, 0.45);
+      background: linear-gradient(135deg, rgba(255, 59, 31, 0.18), rgba(23, 26, 34, 0.92));
+      color: #fff;
+      font: 700 9.5px/1 "Anuphan", "JetBrains Mono", sans-serif;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+      transition: transform 0.18s var(--ease-f1), background 0.16s ease, border-color 0.16s ease, box-shadow 0.2s ease;
+    }
+    .collapse-toggle-btn:hover {
+      background: linear-gradient(135deg, rgba(255, 59, 31, 0.32), rgba(32, 37, 49, 0.96));
+      border-color: var(--f1-red);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(255, 59, 31, 0.28);
+    }
+    .collapse-toggle-btn:active {
+      transform: translateY(1px) scale(0.93);
+      transition-duration: 0.06s;
+    }
+    .collapse-toggle-btn svg {
+      width: 12px;
+      height: 12px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.2;
+      transition: transform 0.28s var(--ease-f1);
+    }
+    .active-sector-card.collapsed .collapse-toggle-btn {
+      border-color: rgba(0, 212, 255, 0.45);
+      background: linear-gradient(135deg, rgba(0, 212, 255, 0.16), rgba(23, 26, 34, 0.92));
+    }
+    .active-sector-card.collapsed .collapse-toggle-btn svg {
+      transform: rotate(180deg);
+    }
+
+    /* Smooth Grid Collapsible Body */
+    .asc-collapsible {
+      display: grid;
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition: grid-template-rows 0.32s var(--ease-f1), opacity 0.24s ease;
+    }
+    .active-sector-card.collapsed .asc-collapsible {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+    .asc-collapsible-inner {
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* Sector Progress Bar */
+    .sector-progress-wrap {
+      margin-top: 10px;
+    }
+    .sector-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font: 600 9px/1 "JetBrains Mono", monospace;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .sector-progress-track {
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .sector-progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--f1-red), var(--sector-yellow), var(--sector-cyan));
+      transition: width 0.42s var(--ease-f1);
+    }
+
+    .asc-grid {
+      display: grid;
+      gap: 6px;
+      margin-top: 11px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .asc-row {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr);
+      gap: 8px;
+      align-items: baseline;
+      font-size: 11.5px;
+    }
+    .asc-label {
+      font: 700 9px/1.2 "JetBrains Mono", monospace;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+    .asc-val { color: var(--ink); font-weight: 500; }
+
+    .asc-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      padding-bottom: 2px;
+    }
+    .f1-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface-2);
+      font: 600 11px/1 "Anuphan", "Inter", sans-serif;
+      cursor: pointer;
+      transition: transform 0.18s var(--ease-f1), border-color 0.16s ease, background 0.16s ease, box-shadow 0.2s ease;
+    }
+    .f1-btn:hover {
+      border-color: #fff;
+      background: #202531;
+      transform: translateY(-1.5px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+    .f1-btn:active {
+      transform: translateY(1px) scale(0.95);
+      transition-duration: 0.06s;
+    }
+    .f1-btn.primary {
+      background: var(--f1-red);
+      border-color: var(--f1-red);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(255, 59, 31, 0.35);
+    }
+    .f1-btn.primary:hover { background: #ff5138; box-shadow: 0 6px 20px rgba(255, 59, 31, 0.48); }
+    .f1-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; transition: transform 0.2s ease; }
+    .f1-btn:hover svg { transform: scale(1.1); }
+
+    /* EXPANDED F1 TIMING TOWER (FULL DETAILS PER DAY) */
+    .timing-tower {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .tower-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #0d0f14;
+      border-bottom: 1px solid var(--border);
+      font: 700 9.5px/1 "JetBrains Mono", monospace;
+      color: var(--muted);
+      letter-spacing: 0.07em;
+    }
+    .tower-row {
+      width: 100%;
+      border: 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 10px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.18s var(--ease-f1), background 0.16s ease, box-shadow 0.2s ease;
+    }
+    .tower-row:last-child { border-bottom: 0; }
+    .tower-row:hover {
+      background: rgba(255,255,255,0.04);
+      transform: translateX(3px);
+    }
+    .tower-row:active {
+      transform: scale(0.985) translateX(2px);
+      transition-duration: 0.06s;
+    }
+    .tower-row.active {
+      background: linear-gradient(90deg, rgba(255, 59, 31, 0.15) 0%, rgba(23, 26, 34, 0.65) 100%);
+      box-shadow: inset 3px 0 0 var(--f1-red);
+      animation: f1SnapPulse 0.26s var(--ease-snap);
+    }
+
+    .tr-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+    .tr-lap-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font: 700 10.5px/1 "JetBrains Mono", monospace;
+      color: var(--ink);
+    }
+    .tower-row.active .tr-lap-meta { color: #ff8a75; }
+    .tr-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex: 0 0 auto;
+    }
+    .pit-tag {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font: 700 8.5px/1.2 "JetBrains Mono", monospace;
+      letter-spacing: 0.04em;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .pit-tag.green {
+      background: rgba(0, 230, 118, 0.12);
+      border-color: rgba(0, 230, 118, 0.32);
+      color: var(--sector-green);
+    }
+    .pit-tag.cyan {
+      background: rgba(0, 212, 255, 0.12);
+      border-color: rgba(0, 212, 255, 0.32);
+      color: var(--sector-cyan);
+    }
+    .pit-tag.yellow {
+      background: rgba(255, 214, 0, 0.12);
+      border-color: rgba(255, 214, 0, 0.32);
+      color: var(--sector-yellow);
+    }
+    .pit-tag.red {
+      background: rgba(255, 59, 31, 0.14);
+      border-color: rgba(255, 59, 31, 0.35);
+      color: #ff8a75;
+    }
+    .pit-tag.purple {
+      background: rgba(179, 136, 255, 0.14);
+      border-color: rgba(179, 136, 255, 0.35);
+      color: var(--sector-purple);
+    }
+
+    .tr-route-title {
+      font: 700 12px/1.3 "Space Grotesk", "Anuphan", sans-serif;
+      color: #fff;
+    }
+    .tr-detail-lines {
+      display: grid;
+      gap: 3px;
+      padding-left: 8px;
+      border-left: 1.5px solid rgba(255, 255, 255, 0.12);
+      font-size: 11px;
+    }
+    .tr-stay {
+      color: #d6deeb;
+      font-weight: 500;
+    }
+    .tr-stay b {
+      color: var(--muted);
+      font: 700 9px/1 "JetBrains Mono", monospace;
+      margin-right: 4px;
+    }
+    .tr-status-note {
+      color: var(--muted);
+      font-size: 10.5px;
+      line-height: 1.35;
+    }
+
+    /* Stays & EV Cards */
+    .night-bar {
+      padding: 12px 13px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .night-bar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font: 600 11px/1 "Anuphan", sans-serif;
+      margin-bottom: 9px;
+    }
+    .night-boxes {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 4px;
+    }
+    .box-cell {
+      height: 24px;
+      border-radius: 5px;
+      background: rgba(255, 214, 0, 0.12);
+      border: 1px solid rgba(255, 214, 0, 0.3);
+      color: var(--sector-yellow);
+      font: 700 9px/1 "JetBrains Mono", monospace;
+      display: grid;
+      place-items: center;
+    }
+    .box-cell.ok {
+      background: rgba(0, 230, 118, 0.18);
+      border-color: var(--sector-green);
+      color: var(--sector-green);
+      box-shadow: 0 0 10px rgba(0, 230, 118, 0.25);
+    }
+
+    .pit-card {
+      padding: 13px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: transform 0.2s var(--ease-f1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .pit-card:hover {
+      border-color: var(--border-hi);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+    }
+    .pit-card.featured {
+      border-color: rgba(0, 230, 118, 0.45);
+      background: linear-gradient(155deg, rgba(0, 230, 118, 0.09), var(--surface));
+    }
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font: 700 9px/1 "JetBrains Mono", monospace;
+      letter-spacing: 0.05em;
+      background: rgba(255, 214, 0, 0.12);
+      color: var(--sector-yellow);
+    }
+    .tag-pill.green { background: rgba(0, 230, 118, 0.14); color: var(--sector-green); }
+    .pit-card h3 { margin: 7px 0 4px; font: 700 14px/1.25 "Space Grotesk", "Anuphan", sans-serif; }
+    .pit-card p { margin: 4px 0; color: var(--muted); font-size: 11px; }
+    .pit-card-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
+    .mini-link {
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-hi);
+      font: 600 10px/1 "Anuphan", "Inter", sans-serif;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease-f1), background 0.15s ease, border-color 0.15s ease;
+    }
+    .mini-link:hover { transform: translateY(-1px); border-color: #fff; background: #202531; }
+    .mini-link:active { transform: translateY(1px) scale(0.94); transition-duration: 0.06s; }
+    .mini-link.accent { background: var(--sector-green); color: #05140c; border-color: var(--sector-green); font-weight: 700; }
+    .mini-link.accent:hover { background: #26f28a; border-color: #26f28a; }
+
+    /* EV Gauge Card */
+    .ev-telemetry-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #151923, #0e1117);
+      border: 1px solid rgba(0, 212, 255, 0.34);
+    }
+    .ev-ring {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: conic-gradient(var(--sector-cyan) 0% 82%, rgba(255,255,255,0.08) 82% 100%);
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+    .ev-ring-inner {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #10131a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .ev-ring-inner strong { font: 700 13px/1 "Space Grotesk", sans-serif; color: var(--sector-cyan); }
+    .ev-ring-inner span { font: 600 8px/1 "JetBrains Mono", monospace; color: var(--muted); margin-top: 2px; }
+
+    .ev-spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .ev-spec-cell {
+      padding: 10px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .ev-spec-cell span {
+      font: 700 9px/1 "JetBrains Mono", monospace;
+      color: var(--sector-cyan);
+    }
+    .ev-spec-cell strong {
+      display: block;
+      margin-top: 4px;
+      font: 600 11.5px/1.25 "Anuphan", "Inter", sans-serif;
+      color: var(--ink);
+    }
+    .ev-spec-cell small {
+      display: block;
+      margin-top: 2px;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    /* Right Map Viewport */
+    .map-pane {
+      position: relative;
+      min-width: 0;
+      min-height: 360px;
+      background: #07090d;
+      overflow: hidden;
+    }
+    #map { width: 100%; height: 100%; min-height: 360px; }
+
+    /* Floating Map HUD */
+    .map-hud-top {
+      position: absolute;
+      z-index: 20;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .hud-banner {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 13px;
+      border-radius: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-hi);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      max-width: min(460px, 64%);
+    }
+    .hud-turn-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--f1-red);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+    .hud-turn-icon svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+    .hud-banner b { display: block; font: 700 12px/1.2 "Space Grotesk", "Anuphan", sans-serif; color: #fff; }
+    .hud-banner span { display: block; font: 500 10px/1.25 "JetBrains Mono", "Anuphan", monospace; color: var(--muted); margin-top: 2px; }
+
+    /* Live Directional Compass & Heading Pill */
+    .compass-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(0, 212, 255, 0.35);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+      font: 700 10px/1 "JetBrains Mono", monospace;
+      color: var(--sector-cyan);
+    }
+    .compass-dial {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 212, 255, 0.45);
+      background: rgba(0, 212, 255, 0.08);
+      display: grid;
+      place-items: center;
+      transition: transform 0.08s linear;
+    }
+    .compass-needle {
+      width: 0;
+      height: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-bottom: 8px solid var(--f1-red);
+      transform: translateY(-1px);
+    }
+
+    .hud-controls {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+    }
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 9px;
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-hi);
+      color: var(--ink);
+      font: 600 11px/1 "Anuphan", "Inter", sans-serif;
+      cursor: pointer;
+      transition: transform 0.18s var(--ease-f1), border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    .hud-btn:hover { border-color: var(--f1-red); color: #fff; transform: translateY(-1.5px); }
+    .hud-btn:active { transform: translateY(1px) scale(0.93); transition-duration: 0.06s; }
+    .hud-btn.active { background: var(--f1-red); border-color: var(--f1-red); color: #fff; box-shadow: 0 0 14px rgba(255, 59, 31, 0.38); }
+    .hud-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; transition: transform 0.2s ease; }
+    .hud-btn:hover svg { transform: scale(1.12); }
+
+    /* Bottom Floating Route Bar */
+    .map-hud-bottom {
+      position: absolute;
+      z-index: 20;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .route-pill-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 6px 5px 12px;
+      border-radius: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-hi);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    }
+    .route-pill-bar select {
+      background: transparent;
+      border: 0;
+      outline: 0;
+      color: #fff;
+      font: 600 12px/1 "Anuphan", "Inter", sans-serif;
+      padding-right: 6px;
+      cursor: pointer;
+    }
+    .route-pill-bar select option { background: #111319; color: #fff; }
+    .go-nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--f1-red);
+      color: #fff;
+      font: 700 11px/1 "Anuphan", "Inter", sans-serif;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease-f1), background 0.15s ease, box-shadow 0.2s ease;
+    }
+    .go-nav-btn:hover { background: #ff5138; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255, 59, 31, 0.45); }
+    .go-nav-btn:active { transform: translateY(1px) scale(0.93); transition-duration: 0.06s; }
+    .go-nav-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.2; transition: transform 0.18s ease; }
+    .go-nav-btn:hover svg { transform: translate(1.5px, -1.5px); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    .map-status-toast {
+      pointer-events: auto;
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font: 500 10px/1.2 "JetBrains Mono", "Anuphan", sans-serif;
+      max-width: 360px;
+    }
+    .map-status-toast.error { color: #ff8a75; border-color: rgba(255,59,31,0.4); }
+
+    /* Map Markers */
+    .f1-pin {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #12151e;
+      border: 2px solid var(--sector-cyan);
+      color: #fff;
+      font: 700 10px/1 "JetBrains Mono", monospace;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 12px rgba(0, 212, 255, 0.45);
+      cursor: pointer;
+    }
+    .f1-pin.start { border-color: var(--sector-green); box-shadow: 0 0 12px rgba(0,230,118,0.5); }
+    .f1-pin.active {
+      width: 30px;
+      height: 30px;
+      background: var(--f1-red);
+      border-color: #fff;
+      box-shadow: 0 0 18px rgba(255, 59, 31, 0.85);
+      z-index: 5;
+    }
+
+    /* Octagonal MG EV Vehicle Puck */
+    .nav-puck {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(0, 212, 255, 0.18);
+      border: 1.5px solid rgba(0, 212, 255, 0.75);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 22px rgba(0, 212, 255, 0.65);
+      position: relative;
+    }
+    .mg-emblem-rotator {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      transition: transform 0.06s linear;
+    }
+    .mg-oct-badge {
+      width: 26px;
+      height: 26px;
+      background: linear-gradient(155deg, #1d2330 0%, #0b0d12 100%);
+      border: 1.5px solid #e5ebf5;
+      clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 0 1px rgba(255, 59, 31, 0.55);
+    }
+    .mg-oct-text {
+      font: 700 8.5px/1 "Space Grotesk", sans-serif;
+      letter-spacing: -0.04em;
+      color: #ffffff;
+    }
+
+    .maplibregl-popup-content {
+      background: #141720 !important;
+      color: #fff !important;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 10px !important;
+      padding: 9px 11px !important;
+      font: 11px "Anuphan", "Inter", sans-serif;
+    }
+    .maplibregl-popup-tip { border-top-color: #141720 !important; }
+
+    @media (max-width: 920px) {
+      .cockpit-shell { height: auto; max-height: none; overflow: visible; }
+      .pit-workspace { display: flex; flex-direction: column-reverse; }
+      .map-pane { height: 42vh; min-height: 290px; border-bottom: 1px solid var(--border); }
+      .telemetry-pane { border-right: 0; overflow: visible; }
+      .brand-sub, .f1-lights, .status-chip.track-green { display: none; }
+      .hud-banner { max-width: 100%; }
+      .map-status-toast { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="cockpit-shell">
+  <!-- F1 Pit-Wall Top Status Bar -->
+  <header class="pit-topbar">
+    <div class="brand-group">
+      <span class="f1-badge">SB27</span>
+      <span class="brand-title">SOUTHBOUND 27</span>
+      <span class="brand-sub">THE SLOW ROUTE · ATHPOL TRIP</span>
+      <div class="f1-lights" aria-hidden="true" title="F1 Pit-Wall Telemetry Active">
+        <span class="f1-light"></span>
+        <span class="f1-light"></span>
+        <span class="f1-light"></span>
+        <span class="f1-light"></span>
+        <span class="f1-light"></span>
+      </div>
+    </div>
+    <div class="pit-telemetry-pills">
+      <div class="status-chip track-green"><span class="status-dot"></span>TRACK STATUS: GREEN</div>
+      <div class="status-chip">MG EV · ~460 KM/CHG</div>
+      <div class="status-chip" id="liveClock">20 FEB – 01 MAR 2027</div>
+    </div>
+  </header>
+
+  <main class="pit-workspace">
+    <!-- Left Telemetry & Focus Column -->
+    <aside class="telemetry-pane" aria-label="แผงข้อมูลการเดินทาง">
+      <nav class="mode-tabs" aria-label="หมวดหมู่ข้อมูล">
+        <button class="mode-tab active" data-tab="itinerary" type="button">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h12"/></svg>
+          <span>กำหนดการ</span>
+        </button>
+        <button class="mode-tab" data-tab="stays" type="button">
+          <svg viewBox="0 0 24 24"><path d="M3 20V8l9-5 9 5v12"/><path d="M9 20v-6h6v6"/></svg>
+          <span>ที่พัก 9 คืน</span>
+        </button>
+        <button class="mode-tab" data-tab="ev" type="button">
+          <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+          <span>จุดชาร์จ EV</span>
+        </button>
+      </nav>
+
+      <!-- Single-Row F1 Telemetry Strip -->
+      <div class="f1-strip" aria-label="สรุปข้อมูลทริป">
+        <div class="f1-strip-cell"><span>DURATION</span><strong>10D / 9N</strong></div>
+        <div class="f1-strip-cell"><span>TOTAL DIST</span><strong>~2,111 KM</strong></div>
+        <div class="f1-strip-cell"><span>EST. RANGE</span><strong>~460 KM</strong></div>
+        <div class="f1-strip-cell"><span>ROUTE</span><strong>BKK ⇄ TRG</strong></div>
+      </div>
+
+      <!-- TAB 1: ITINERARY (FOCUSED SECTOR + EXPANDED TIMING TOWER) -->
+      <section class="tab-panel active" id="panel-itinerary" aria-label="กำหนดการเดินทาง">
+        <div class="sector-bar-head">
+          <span>SELECT SECTOR · DAY 01–10</span>
+          <button class="note-pill-btn" id="toggleNoteBtn" type="button">หมายเหตุระยะทาง</button>
+        </div>
+
+        <div class="disclaimer-drawer thai" id="disclaimerBox">
+          ระยะทางรวม (~2,111 กม.) และระยะต่อการชาร์จ (~460 กม.) เป็นค่าประเมิน ไม่ใช่การรับประกัน ระยะทางจริงขึ้นกับรถ สภาพถนน ความเร็ว อากาศ และการใช้พลังงาน · เดินทางแบบ Slow Travel ให้เวลากับธรรมชาติ อาหารท้องถิ่น และการพักผ่อน · DAY 01–10 เป็นโครงร่างตามเส้นทางหลัก
+        </div>
+
+        <!-- Horizontal S01-S10 Selector -->
+        <div class="sector-strip" id="sectorStrip"></div>
+
+        <!-- Single-Focus Active Day Card -->
+        <article class="active-sector-card" id="activeSectorCard"></article>
+
+        <!-- Expanded F1 Timing Tower (Shows Stay & Status Details for Every Day) -->
+        <div class="timing-tower">
+          <div class="tower-head">
+            <span>PIT-WALL TIMING TOWER · FULL 10-DAY TELEMETRY</span>
+            <span>TAP TO FOCUS</span>
+          </div>
+          <div id="timingTowerBody"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: STAYS (9 NIGHTS) -->
+      <section class="tab-panel" id="panel-stays" aria-label="ที่พัก 9 คืน">
+        <div class="night-bar">
+          <div class="night-bar-top thai">
+            <span>สถานะที่พักทั้งทริป (9 คืน)</span>
+            <span class="mono" style="color:var(--sector-green)">1 LISTED · 8 OPEN</span>
+          </div>
+          <div class="night-boxes" aria-label="ความคืบหน้าการเลือกที่พัก 9 คืน">
+            <div class="box-cell ok" title="BOX 01: บ้านตาโฮมสเตย์ · อ่าวคราม">01</div>
+            <div class="box-cell" title="BOX 02: ระนอง">02</div>
+            <div class="box-cell" title="BOX 03: ระนอง">03</div>
+            <div class="box-cell" title="BOX 04: พังงา">04</div>
+            <div class="box-cell" title="BOX 05: ภูเก็ต">05</div>
+            <div class="box-cell" title="BOX 06: กระบี่">06</div>
+            <div class="box-cell" title="BOX 07: กระบี่">07</div>
+            <div class="box-cell" title="BOX 08: ตรัง">08</div>
+            <div class="box-cell" title="BOX 09: ตรัง">09</div>
+          </div>
+          <p class="thai" style="margin:8px 0 0;font-size:10.5px;color:var(--muted)">
+            <strong style="color:var(--sector-yellow)">ตรวจสอบจำนวนคืน:</strong> แผนระบุ 10 วัน 9 คืน แต่รายละเอียดที่พักที่มีอยู่ยังไม่สามารถจัดสรรครบทั้ง 9 คืนได้ จึงยังไม่กำหนดคืนที่เหลือขึ้นเอง
+          </p>
+        </div>
+
+        <article class="pit-card featured">
+          <span class="tag-pill green">NIGHT 01 · PUBLIC LISTING · BOOKING NOT VERIFIED</span>
+          <h3 class="thai">บ้านตาโฮมสเตย์ · อ่าวคราม</h3>
+          <p class="thai">DAY 01 · อ่าวคราม ตำบลด่านสวี อำเภอสวี จังหวัดชุมพร · ที่พักชุมชนริมทะเลในหมู่บ้านอ่าวคราม</p>
+          <p class="thai"><strong>โทร.</strong> <a href="tel:0987088652" style="color:var(--sector-green);font-weight:700">098-708-8652</a></p>
+          <div class="pit-card-actions">
+            <a class="mini-link accent" href="https://maps.app.goo.gl/13BQXSBTzMSCkPYv9" target="_blank" rel="noopener">เปิดแผนที่</a>
+            <a class="mini-link" href="https://www.facebook.com/Baantahomestay/" target="_blank" rel="noopener">Facebook</a>
+            <button class="mini-link" type="button" data-focus-stop="ao-khram">ดูบนแผนที่ทริป</button>
+          </div>
+          <p style="font-size:10px;margin-top:8px">Contact and location are from public listings; confirm directly with the property before travel.</p>
+        </article>
+
+        <article class="pit-card">
+          <span class="tag-pill">RANONG · 1 NIGHT PLANNED · NOT SELECTED</span>
+          <h3 class="thai">ระนอง (ตัวเมืองระนอง)</h3>
+          <p class="thai">ต้องการที่พักในตัวเมือง เพื่อเดินเที่ยวเมืองเก่าและลองอาหารท้องถิ่น (ชื่อที่พัก ราคา เบอร์ติดต่อ และพิกัดยังไม่ยืนยัน)</p>
+        </article>
+
+        <article class="pit-card">
+          <span class="tag-pill">PHANG NGA · CAMPING / GLAMPING</span>
+          <h3 class="thai">พังงา (แคมป์ปิ้ง / แกลมปิ้ง)</h3>
+          <p class="thai">ให้ความสำคัญกับห้องน้ำและห้องอาบน้ำที่สะอาด สะดวก และตรวจสอบกติกาพื้นที่ก่อนจอง (ชื่อสถานที่ ราคา และเงื่อนไขการเข้าพักยังไม่ยืนยัน)</p>
+        </article>
+
+        <article class="pit-card">
+          <span class="tag-pill">PHUKET · STOPOVER</span>
+          <h3 class="thai">ภูเก็ต (จุดแวะเที่ยว)</h3>
+          <p class="thai">เป็นจุดแวะเที่ยว ยังไม่ได้กำหนดสถานที่เที่ยวหรือที่พัก</p>
+        </article>
+
+        <article class="pit-card">
+          <span class="tag-pill">KRABI · 2 NIGHTS PLANNED · DETAILS OPEN</span>
+          <h3 class="thai">กระบี่ (2 คืน)</h3>
+          <p class="thai">ต้องการ Camping / Car Camping 1 คืน และที่พักสะดวกสบายอีก 1 คืน ตรวจสอบการอนุญาตจอดรถและพักค้างคืนก่อนเสมอ (ชื่อที่พักและสถานที่กางแคมป์ยังไม่ยืนยัน)</p>
+        </article>
+
+        <article class="pit-card">
+          <span class="tag-pill">TRANG · 2 NIGHTS PLANNED · NOT SELECTED</span>
+          <h3 class="thai">ตรัง (2 คืน)</h3>
+          <p class="thai">เน้นพักผ่อน เที่ยวแบบไม่เร่งรีบ และอาหารท้องถิ่น (ชื่อที่พัก ราคา และพิกัดยังไม่ยืนยัน)</p>
+        </article>
+
+        <article class="pit-card">
+          <span class="tag-pill">PRACHUAP KHIRI KHAN · STOPOVER</span>
+          <h3 class="thai">ประจวบคีรีขันธ์ (จุดพักขากลับ)</h3>
+          <p class="thai">จุดพักระหว่างเดินทางกลับกรุงเทพฯ ยังไม่ยืนยันว่าพักค้างคืนหรือแวะพักระหว่างวัน</p>
+        </article>
+      </section>
+
+      <!-- TAB 3: EV CHARGING -->
+      <section class="tab-panel" id="panel-ev" aria-label="จุดชาร์จ EV">
+        <div class="ev-telemetry-box">
+          <div>
+            <span class="tag-pill" style="background:rgba(0,212,255,0.14);color:var(--sector-cyan)">MG EV · CHARGING TELEMETRY</span>
+            <h3 class="thai" style="margin:7px 0 4px;font-size:15px">แผนจุดชาร์จตลอดเส้นทาง</h3>
+            <p class="thai" style="margin:0;color:var(--muted);font-size:11px">แสดงเฉพาะสถานีที่ยืนยันแหล่งข้อมูลได้ · สถานีที่ยืนยันแล้ว: <strong style="color:#fff">0 แห่ง</strong></p>
+          </div>
+          <div class="ev-ring" aria-label="ระยะทางประเมินต่อการชาร์จ 460 กิโลเมตร">
+            <div class="ev-ring-inner">
+              <strong>~460</strong>
+              <span>KM/CHG</span>
+            </div>
+          </div>
+        </div>
+
+        <article class="pit-card">
+          <span class="tag-pill" style="background:rgba(0,212,255,0.14);color:var(--sector-cyan)">EXTERNAL MAP SEARCH</span>
+          <h3 class="thai">ค้นหาสถานีชาร์จ EV บนเส้นทางภาคใต้</h3>
+          <p class="thai">เปิด Google Maps เพื่อค้นหาสถานีชาร์จใกล้พื้นที่เดินทาง ข้อมูลภายนอกยังไม่ถือเป็นรายการที่ยืนยันแล้ว</p>
+          <div class="pit-card-actions">
+            <a class="mini-link accent" style="background:var(--sector-cyan);border-color:var(--sector-cyan)" href="https://www.google.com/maps/search/?api=1&query=EV+charging+stations+Southern+Thailand" target="_blank" rel="noopener">ค้นหาใน Google Maps</a>
+          </div>
+        </article>
+
+        <div class="ev-spec-grid">
+          <div class="ev-spec-cell">
+            <span>01 · OPERATOR</span>
+            <strong class="thai">ชื่อสถานีและผู้ให้บริการ</strong>
+            <small class="thai">บันทึกเมื่อยืนยันจุดแวะ</small>
+          </div>
+          <div class="ev-spec-cell">
+            <span>02 · CONNECTOR</span>
+            <strong class="thai">ประเภทหัวชาร์จ</strong>
+            <small class="thai">เช่น CCS2 / Type 2</small>
+          </div>
+          <div class="ev-spec-cell">
+            <span>03 · COORDINATES</span>
+            <strong class="thai">ที่อยู่และพิกัด</strong>
+            <small class="thai">ตำแหน่งบนแผนที่เส้นทาง</small>
+          </div>
+          <div class="ev-spec-cell">
+            <span>04 · LIVE STATUS</span>
+            <strong class="thai">สถานะความพร้อมใช้งาน</strong>
+            <small class="thai">แสดงเฉพาะข้อมูลสดที่เชื่อถือได้</small>
+          </div>
+        </div>
+
+        <article class="pit-card">
+          <span class="tag-pill">VERIFIED DATA ONLY</span>
+          <h3 class="thai">ยังไม่มีสถานีชาร์จที่ยืนยันในโครงร่างนี้</h3>
+          <p class="thai">เมื่อยืนยันเส้นทางรายวันแล้ว จะเพิ่มสถานีตามลำดับการเดินทางพร้อมข้อมูลทั้ง 4 หมวดข้างต้น โดยไม่แสดงข้อมูลสถานีที่คาดเดาขึ้นเอง</p>
+        </article>
+      </section>
+    </aside>
+
+    <!-- Right Full-Trip 3D Navigation Map -->
+    <section class="map-pane" aria-label="แผนที่ติดตามเส้นทางทั้งทริป">
+      <div id="map"></div>
+
+      <!-- Top Floating HUD -->
+      <div class="map-hud-top">
+        <div class="hud-banner" id="navBanner">
+          <div class="hud-turn-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M9 18V8l6-4v14"/><path d="m12 7 3-3 3 3"/></svg>
+          </div>
+          <div>
+            <b id="hudHeadline">FULL TRIP TRACK · 10 WAYPOINTS</b>
+            <span id="hudSubline">กรุงเทพฯ → ประจวบฯ → อ่าวคราม → ระนอง → พังงา → ภูเก็ต → กระบี่ → ตรัง → กรุงเทพฯ</span>
+          </div>
+        </div>
+
+        <div class="hud-controls">
+          <div class="compass-pill" id="compassHud" title="ทิศทางและการหมุนของแผนที่ (Heading)">
+            <span class="compass-dial" id="compassDial"><span class="compass-needle"></span></span>
+            <span id="headingReadout">000° N</span>
+          </div>
+          <button class="hud-btn active" id="fullTripBtn" type="button" title="แสดงเส้นทางทั้งทริป">
+            <svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6z"/></svg>
+            <span>ทั้งทริป</span>
+          </button>
+          <button class="hud-btn" id="nav3dBtn" type="button" title="สลับมุมมอง 3D นำทาง">
+            <svg viewBox="0 0 24 24"><path d="M12 3 3 19l9-4 9 4-9-16z"/></svg>
+            <span>3D นำทาง</span>
+          </button>
+          <button class="hud-btn" id="simDriveBtn" type="button" title="จำลองการขับรถตามเส้นทาง">
+            <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span>จำลองขับ</span>
+          </button>
+          <button class="hud-btn" id="locateBtn" type="button" title="ตำแหน่งปัจจุบันของฉัน">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Floating Route Bar -->
+      <div class="map-hud-bottom">
+        <div class="route-pill-bar">
+          <select id="routeTarget" aria-label="เลือกจุดหมายปลายทาง">
+            <option value="ao-khram">03 · อ่าวคราม · สวี (ชุมพร)</option>
+            <option value="ranong">04 · ระนอง</option>
+            <option value="phang-nga">05 · พังงา</option>
+            <option value="phuket">06 · ภูเก็ต</option>
+            <option value="krabi">07 · กระบี่</option>
+            <option value="trang">08 · ตรัง</option>
+            <option value="prachuap-return">09 · ประจวบคีรีขันธ์ (ขากลับ)</option>
+            <option value="bangkok-end">10 · กรุงเทพฯ (FINISH)</option>
+          </select>
+          <button class="go-nav-btn" id="openGmapsBtn" type="button">
+            <svg viewBox="0 0 24 24"><path d="M5 19 19 5M10 5h9v9"/></svg>
+            <span>นำทาง</span>
+          </button>
+        </div>
+        <div class="map-status-toast" id="mapStatus">กำลังเตรียมระบบแผนที่...</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const tripDays = [
+    {
+      day: 1, code: "LAP 01", shortCode: "S01", date: "20 FEB", shortCity: "สวี · ชุมพร",
+      tag: "HOMESTAY LISTED", tagClass: "green",
+      title: "Bangkok → Prachuap Khiri Khan → Sawi",
+      route: "Bangkok · Prachuap Khiri Khan · Ao Khram, Sawi, Chumphon",
+      stay: "บ้านตาโฮมสเตย์ · อ่าวคราม",
+      status: "Planned destination · exact timings not confirmed",
+      stop: "ao-khram", fromStop: "bangkok", color: "#00e676"
+    },
+    {
+      day: 2, code: "LAP 02", shortCode: "S02", date: "21 FEB", shortCity: "ระนอง",
+      tag: "STAY OPEN", tagClass: "yellow",
+      title: "Sawi → Ranong",
+      route: "Ao Khram · Ranong Old Town",
+      stay: "ที่พักในตัวเมืองระนอง · ยังไม่เลือก",
+      status: "One-night stay planned · property not selected",
+      stop: "ranong", fromStop: "ao-khram", color: "#00d4ff"
+    },
+    {
+      day: 3, code: "LAP 03", shortCode: "S03", date: "22 FEB", shortCity: "ระนอง",
+      tag: "OLD TOWN", tagClass: "cyan",
+      title: "Ranong · Slow town day",
+      route: "Ranong Old Town · local food · heritage",
+      stay: "ระนอง · รายละเอียดการจองยังไม่ยืนยัน",
+      status: "Destination plan · activities not finalized",
+      stop: "ranong", fromStop: "ranong", color: "#00d4ff"
+    },
+    {
+      day: 4, code: "LAP 04", shortCode: "S04", date: "23 FEB", shortCity: "พังงา",
+      tag: "CHECK SHOWER", tagClass: "yellow",
+      title: "Ranong → Phang Nga",
+      route: "Ranong · Phang Nga",
+      stay: "Camping / Glamping · ยังไม่เลือก",
+      status: "Clean bathroom and shower are required · verify site rules",
+      stop: "phang-nga", fromStop: "ranong", color: "#ffd600"
+    },
+    {
+      day: 5, code: "LAP 05", shortCode: "S05", date: "24 FEB", shortCity: "ภูเก็ต",
+      tag: "STOPOVER", tagClass: "red",
+      title: "Phang Nga → Phuket",
+      route: "Phang Nga · Phuket",
+      stay: "ภูเก็ต · ยังไม่กำหนดที่พัก",
+      status: "Travel stop · places and overnight plan not confirmed",
+      stop: "phuket", fromStop: "phang-nga", color: "#ff3b1f"
+    },
+    {
+      day: 6, code: "LAP 06", shortCode: "S06", date: "25 FEB", shortCity: "กระบี่",
+      tag: "NIGHT 1 / 2", tagClass: "cyan",
+      title: "Phuket → Krabi",
+      route: "Phuket · Krabi",
+      stay: "กระบี่ · คืนที่ 1 จาก 2 · ยังไม่เลือก",
+      status: "Two-night stay planned · lodging split not finalized",
+      stop: "krabi", fromStop: "phuket", color: "#00d4ff"
+    },
+    {
+      day: 7, code: "LAP 07", shortCode: "S07", date: "26 FEB", shortCity: "กระบี่",
+      tag: "CAR CAMP CHECK", tagClass: "yellow",
+      title: "Krabi · Slow day",
+      route: "Krabi · nature and rest",
+      stay: "Camping / Car Camping 1 night is desired; permission must be verified",
+      status: "Do not assume overnight parking is permitted",
+      stop: "krabi", fromStop: "krabi", color: "#ffd600"
+    },
+    {
+      day: 8, code: "LAP 08", shortCode: "S08", date: "27 FEB", shortCity: "ตรัง",
+      tag: "NIGHT 1 / 2", tagClass: "cyan",
+      title: "Krabi → Trang",
+      route: "Krabi · Trang",
+      stay: "ตรัง · คืนที่ 1 จาก 2 · ยังไม่เลือก",
+      status: "Two-night stay planned · property not selected",
+      stop: "trang", fromStop: "krabi", color: "#00d4ff"
+    },
+    {
+      day: 9, code: "LAP 09", shortCode: "S09", date: "28 FEB", shortCity: "ตรัง",
+      tag: "SLOW DAY", tagClass: "green",
+      title: "Trang · Slow day",
+      route: "Trang · local food · relaxation",
+      stay: "ตรัง · คืนที่ 2 จาก 2 · ยังไม่เลือก",
+      status: "Activities and accommodation remain unconfirmed",
+      stop: "trang", fromStop: "trang", color: "#00e676"
+    },
+    {
+      day: 10, code: "LAP 10", shortCode: "S10", date: "01 MAR", shortCity: "กลับ กทม.",
+      tag: "LONG LEG", tagClass: "purple",
+      title: "Trang → Prachuap Khiri Khan → Bangkok",
+      route: "Trang · Prachuap Khiri Khan · Bangkok",
+      stay: "No overnight stay planned in this day entry",
+      status: "Long return leg · break and charging stops must be planned",
+      stop: "bangkok-end", fromStop: "trang", color: "#b388ff"
+    }
+  ];
+
+  const routeStops = [
+    { id: "bangkok", name: "กรุงเทพฯ", coords: [100.5018, 13.7563], day: "START" },
+    { id: "prachuap-out", name: "ประจวบคีรีขันธ์", coords: [99.7937, 11.8037], day: "ROUTE" },
+    { id: "ao-khram", name: "อ่าวคราม · สวี", coords: [99.2470, 10.2100], day: "DAY 01 · approximate area" },
+    { id: "ranong", name: "ระนอง", coords: [98.6040, 9.9658], day: "DAY 02–03" },
+    { id: "phang-nga", name: "พังงา", coords: [98.5290, 8.4500], day: "DAY 04" },
+    { id: "phuket", name: "ภูเก็ต", coords: [98.3923, 7.8804], day: "DAY 05" },
+    { id: "krabi", name: "กระบี่", coords: [98.9063, 8.0863], day: "DAY 06–07" },
+    { id: "trang", name: "ตรัง", coords: [99.6114, 7.5594], day: "DAY 08–09" },
+    { id: "prachuap-return", name: "ประจวบคีรีขันธ์ · ขากลับ", coords: [99.7937, 11.8037], day: "DAY 10" },
+    { id: "bangkok-end", name: "กรุงเทพฯ · FINISH", coords: [100.5018, 13.7563], day: "FINISH" }
+  ];
+
+  let activeDay = 1;
+  let isSectorCardCollapsed = false;
+  let mapInstance = null;
+  let mapReady = false;
+  let fullTripCoords = routeStops.map(s => s.coords);
+  let markerRefs = [];
+  let puckMarker = null;
+  let puckRotatorEl = null;
+  let is3DMode = false;
+  let simRafId = null;
+  let simLastTs = 0;
+  let simProgress = 0;
+  let currentBearing = 180;
+  let currentPosition = null;
+
+  function setStatus(msg, isError = false) {
+    const el = document.getElementById("mapStatus");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle("error", Boolean(isError));
+  }
+
+  function bearingToCardinal(deg) {
+    const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+    const norm = ((Number(deg) % 360) + 360) % 360;
+    return dirs[Math.round(norm / 45) % 8];
+  }
+
+  function updateCompassHUD(bearingDeg) {
+    const norm = ((Number(bearingDeg) % 360) + 360) % 360;
+    currentBearing = norm;
+    const dial = document.getElementById("compassDial");
+    const readout = document.getElementById("headingReadout");
+    if (dial) dial.style.transform = `rotate(${norm.toFixed(1)}deg)`;
+    if (readout) readout.textContent = `${String(Math.round(norm)).padStart(3, "0")}° ${bearingToCardinal(norm)}`;
+    if (puckRotatorEl) puckRotatorEl.style.transform = `rotate(${norm.toFixed(1)}deg)`;
+  }
+
+  function shortestAngleDelta(fromDeg, toDeg) {
+    return ((toDeg - fromDeg + 540) % 360) - 180;
+  }
+
+  function computeBearingDeg(fromPt, toPt) {
+    const toRad = x => (x * Math.PI) / 180;
+    const toDeg = x => (x * 180) / Math.PI;
+    const lat1 = toRad(fromPt[1]);
+    const lat2 = toRad(toPt[1]);
+    const dLon = toRad(toPt[0] - fromPt[0]);
+    const y = Math.sin(dLon) * Math.cos(lat2);
+    const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+    return ((toDeg(Math.atan2(y, x)) % 360) + 360) % 360;
+  }
+
+  function updateClock() {
+    const el = document.getElementById("liveClock");
+    if (!el) return;
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    el.textContent = `20 FEB – 01 MAR · ${hh}:${mm}`;
+  }
+
+  function googleDirectionsUrl(stop) {
+    const target = stop || routeStops[2];
+    const params = new URLSearchParams({
+      api: "1",
+      destination: `${target.coords[1]},${target.coords[0]}`,
+      travelmode: "driving"
+    });
+    if (currentPosition) {
+      params.set("origin", `${currentPosition.lat},${currentPosition.lon}`);
+    } else {
+      params.set("origin", "Bangkok, Thailand");
+    }
+    return `https://www.google.com/maps/dir/?${params.toString()}`;
+  }
+
+  function renderItineraryUI(animateSector = false) {
+    const strip = document.getElementById("sectorStrip");
+    const card = document.getElementById("activeSectorCard");
+    const tower = document.getElementById("timingTowerBody");
+    if (!strip || !card || !tower) return;
+
+    const current = tripDays.find(d => d.day === activeDay) || tripDays[0];
+    const stopObj = routeStops.find(s => s.id === current.stop) || routeStops[2];
+    const progressPct = Math.round((current.day / tripDays.length) * 100);
+
+    strip.innerHTML = tripDays.map(d => `
+      <button class="sector-btn ${d.day === activeDay ? "active" : ""}" type="button" data-day="${d.day}">
+        <span class="s-code"><span>${d.shortCode}</span><span class="s-dot" style="background:${d.color}"></span></span>
+        <span class="s-city">${d.shortCity}</span>
+      </button>
+    `).join("");
+
+    card.style.borderColor = current.color;
+    card.classList.toggle("collapsed", isSectorCardCollapsed);
+    if (animateSector) {
+      card.classList.remove("sector-animating");
+      void card.offsetWidth;
+      card.classList.add("sector-animating");
+    }
+
+    card.innerHTML = `
+      <div class="asc-top">
+        <div>
+          <div class="asc-kicker" style="color:${current.color}">
+            <span>SECTOR ${String(current.day).padStart(2, "0")} / 10</span>
+            <span>· ${current.date} 2027</span>
+          </div>
+          <h2 class="asc-title">${current.title}</h2>
+          <div class="asc-route">${current.route}</div>
+        </div>
+        <div class="asc-top-right">
+          <button class="collapse-toggle-btn" id="toggleSectorCardBtn" type="button" aria-expanded="${!isSectorCardCollapsed}" title="${isSectorCardCollapsed ? "กางแผงข้อมูล Telemetry" : "พับแผงข้อมูล Telemetry"}">
+            <span class="pit-fold-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>${isSectorCardCollapsed ? "กางแผง" : "พับแผง"}</span>
+            <svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>
+          </button>
+          <div class="asc-lap-num">${String(current.day).padStart(2, "0")}</div>
+        </div>
+      </div>
+
+      <div class="pit-fold-frame">
+        <div class="pit-fold-header">
+          <span class="pit-fold-tag">
+            <span>PIT TELEMETRY DRAWER</span>
+            <span style="color:var(--muted)">· ${isSectorCardCollapsed ? "COMPACT STRIP" : "FULL TELEMETRY"}</span>
+          </span>
+          <span class="mono" style="font-size:9px;color:${current.color}">${current.code}</span>
+        </div>
+
+        <div class="pit-compact-strip">
+          <div class="pit-compact-info">
+            <div class="pit-compact-stay thai">${current.stay}</div>
+            <div class="pit-compact-sub">${current.status}</div>
+          </div>
+          <div class="pit-compact-actions">
+            <button class="compact-icon-btn" type="button" id="compactFocusBtn" title="โฟกัสช่วงนี้บนแผนที่" aria-label="โฟกัสช่วงนี้บนแผนที่">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            </button>
+            <a class="compact-icon-btn go" href="${googleDirectionsUrl(stopObj)}" target="_blank" rel="noopener" title="เปิด Google Maps" aria-label="เปิด Google Maps">
+              <svg viewBox="0 0 24 24"><path d="M5 19 19 5M10 5h9v9"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="asc-collapsible">
+          <div class="asc-collapsible-inner">
+            <div class="sector-progress-wrap">
+              <div class="sector-progress-meta">
+                <span>TRIP PROGRESS</span>
+                <span>DAY ${String(current.day).padStart(2, "0")} OF 10 (${progressPct}%)</span>
+              </div>
+              <div class="sector-progress-track">
+                <div class="sector-progress-fill" style="width:${progressPct}%"></div>
+              </div>
+            </div>
+
+            <div class="asc-grid">
+              <div class="asc-row">
+                <span class="asc-label">STAY</span>
+                <span class="asc-val thai">${current.stay}</span>
+              </div>
+              <div class="asc-row">
+                <span class="asc-label">STATUS</span>
+                <span class="asc-val">${current.status}</span>
+              </div>
+              <div class="asc-row">
+                <span class="asc-label">DIST / TIME</span>
+                <span class="asc-val" style="color:var(--muted)">Not calculated · final day-by-day route and charging stops pending verification</span>
+              </div>
+            </div>
+            <div class="asc-actions">
+              <button class="f1-btn primary" type="button" id="focusLegBtn">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+                <span>โฟกัสช่วงนี้บนแผนที่</span>
+              </button>
+              <a class="f1-btn" href="${googleDirectionsUrl(stopObj)}" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24"><path d="M5 19 19 5M10 5h9v9"/></svg>
+                <span>Google Maps</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    tower.innerHTML = tripDays.map(d => `
+      <button class="tower-row ${d.day === activeDay ? "active" : ""}" type="button" data-day="${d.day}">
+        <div class="tr-top">
+          <span class="tr-lap-meta">
+            <span class="tr-dot" style="background:${d.color}"></span>
+            <span>${d.code} · ${d.date}</span>
+          </span>
+          <span class="pit-tag ${d.tagClass}">${d.tag}</span>
+        </div>
+        <div class="tr-route-title">${d.title}</div>
+        <div class="tr-detail-lines">
+          <div class="tr-stay thai"><b>STAY</b>${d.stay}</div>
+          <div class="tr-status-note">${d.status}</div>
+        </div>
+      </button>
+    `).join("");
+
+    document.getElementById("toggleSectorCardBtn")?.addEventListener("click", () => {
+      isSectorCardCollapsed = !isSectorCardCollapsed;
+      card.classList.toggle("collapsed", isSectorCardCollapsed);
+      const btn = document.getElementById("toggleSectorCardBtn");
+      if (btn) {
+        btn.setAttribute("aria-expanded", String(!isSectorCardCollapsed));
+        btn.title = isSectorCardCollapsed ? "กางแผงข้อมูล Telemetry" : "พับแผงข้อมูล Telemetry";
+        const labels = btn.querySelectorAll("span");
+        if (labels[1]) labels[1].textContent = isSectorCardCollapsed ? "กางแผง" : "พับแผง";
+      }
+      scheduleMapResize();
+    });
+
+    document.getElementById("compactFocusBtn")?.addEventListener("click", () => selectDay(activeDay, true));
+    document.getElementById("focusLegBtn")?.addEventListener("click", () => selectDay(activeDay, true));
+  }
+
+  function highlightLeg(fromId, toId) {
+    try {
+      if (!mapInstance || !mapInstance.getSource("active-leg-src")) return;
+      const fromStop = routeStops.find(s => s.id === fromId) || routeStops[0];
+      const toStop = routeStops.find(s => s.id === toId) || routeStops[2];
+      mapInstance.getSource("active-leg-src").setData({
+        type: "Feature",
+        geometry: { type: "LineString", coordinates: [fromStop.coords, toStop.coords] }
+      });
+    } catch (_) {}
+  }
+
+  function updateActiveMarkers(activeStopId) {
+    markerRefs.forEach(({ id, el }) => {
+      if (el) el.classList.toggle("active", id === activeStopId);
+    });
+  }
+
+  function selectDay(day, flyToStop = true) {
+    activeDay = day;
+    renderItineraryUI(true);
+
+    const item = tripDays.find(d => d.day === day);
+    if (!item) return;
+
+    const targetSelect = document.getElementById("routeTarget");
+    if (targetSelect && [...targetSelect.options].some(o => o.value === item.stop)) {
+      targetSelect.value = item.stop;
+    }
+
+    const stopObj = routeStops.find(s => s.id === item.stop);
+    const headline = document.getElementById("hudHeadline");
+    const subline = document.getElementById("hudSubline");
+    if (headline) headline.textContent = `SECTOR ${String(day).padStart(2, "0")} · ${item.title}`;
+    if (subline) subline.textContent = `${item.date} · ${item.stay}`;
+
+    updateActiveMarkers(item.stop);
+    highlightLeg(item.fromStop, item.stop);
+
+    if (flyToStop && mapInstance && mapReady && stopObj) {
+      stopSim();
+      document.getElementById("fullTripBtn")?.classList.remove("active");
+      mapInstance.flyTo({
+        center: stopObj.coords,
+        zoom: is3DMode ? 11.2 : 8.2,
+        pitch: is3DMode ? 60 : 20,
+        duration: 900
+      });
+      setStatus(`SECTOR ${String(day).padStart(2, "0")} · โฟกัสจุดหมาย ${stopObj.name}`);
+    }
+  }
+
+  function focusSectorById(stopId) {
+    const tabBtn = document.querySelector('[data-tab="itinerary"]');
+    if (tabBtn) tabBtn.click();
+    const found = tripDays.find(d => d.stop === stopId);
+    if (found) selectDay(found.day, true);
+  }
+
+  function scheduleMapResize() {
+    if (!mapInstance) return;
+    requestAnimationFrame(() => {
+      try { mapInstance && mapInstance.resize(); } catch (_) {}
+    });
+    setTimeout(() => {
+      try { mapInstance && mapInstance.resize(); } catch (_) {}
+    }, 160);
+  }
+
+  function getRasterFallbackStyle() {
+    return {
+      version: 8,
+      sources: {
+        "osm-raster": {
+          type: "raster",
+          tiles: [
+            "https://a.tile.openstreetmap.org/{z}/{x}/{y}.png",
+            "https://b.tile.openstreetmap.org/{z}/{x}/{y}.png",
+            "https://c.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          ],
+          tileSize: 256,
+          attribution: "© OpenStreetMap contributors"
+        }
+      },
+      layers: [
+        {
+          id: "osm-bg",
+          type: "background",
+          paint: { "background-color": "#0b0f17" }
+        },
+        {
+          id: "osm-tiles",
+          type: "raster",
+          source: "osm-raster",
+          minzoom: 0,
+          maxzoom: 19,
+          paint: {
+            "raster-brightness-min": 0.1,
+            "raster-brightness-max": 0.72,
+            "raster-saturation": -0.45,
+            "raster-contrast": 0.18
+          }
+        }
+      ]
+    };
+  }
+
+  function syncRouteSourceData() {
+    if (!mapInstance) return;
+    try {
+      const src = mapInstance.getSource("full-trip-src");
+      if (src) {
+        src.setData({
+          type: "Feature",
+          geometry: { type: "LineString", coordinates: fullTripCoords }
+        });
+      }
+      if (puckMarker && fullTripCoords.length) {
+        puckMarker.setLngLat(fullTripCoords[0]);
+      }
+    } catch (_) {}
+  }
+
+  async function fetchFullTripGeometry() {
+    try {
+      const coordStr = routeStops.map(s => `${s.coords[0]},${s.coords[1]}`).join(";");
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`, {
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error("OSRM response not OK");
+      const data = await res.json();
+      if (data && data.routes && data.routes[0] && data.routes[0].geometry && Array.isArray(data.routes[0].geometry.coordinates)) {
+        fullTripCoords = data.routes[0].geometry.coordinates;
+        syncRouteSourceData();
+        const km = Math.round((data.routes[0].distance || 0) / 1000);
+        if (km > 0) {
+          setStatus(`TRACKING FULL TRIP · 10 จุดหมาย (~${km.toLocaleString()} กม. ตามถนนจริง)`);
+        }
+      }
+    } catch (_) {
+      fullTripCoords = routeStops.map(s => s.coords);
+      syncRouteSourceData();
+    }
+  }
+
+  function attachMapOverlaysAndData(usedFallbackRaster) {
+    if (!mapInstance || !window.maplibregl) return;
+
+    try {
+      if (!mapInstance.getSource("full-trip-src")) {
+        mapInstance.addSource("full-trip-src", {
+          type: "geojson",
+          data: { type: "Feature", geometry: { type: "LineString", coordinates: fullTripCoords } }
+        });
+      }
+      if (!mapInstance.getLayer("full-trip-glow")) {
+        mapInstance.addLayer({
+          id: "full-trip-glow",
+          type: "line",
+          source: "full-trip-src",
+          paint: {
+            "line-color": "#00d4ff",
+            "line-width": 8,
+            "line-opacity": 0.24,
+            "line-blur": 4
+          }
+        });
+      }
+      if (!mapInstance.getLayer("full-trip-line")) {
+        mapInstance.addLayer({
+          id: "full-trip-line",
+          type: "line",
+          source: "full-trip-src",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": "#00d4ff",
+            "line-width": 3.4,
+            "line-opacity": 0.94
+          }
+        });
+      }
+
+      if (!mapInstance.getSource("active-leg-src")) {
+        mapInstance.addSource("active-leg-src", {
+          type: "geojson",
+          data: { type: "Feature", geometry: { type: "LineString", coordinates: [routeStops[0].coords, routeStops[2].coords] } }
+        });
+      }
+      if (!mapInstance.getLayer("active-leg-line")) {
+        mapInstance.addLayer({
+          id: "active-leg-line",
+          type: "line",
+          source: "active-leg-src",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": "#ff3b1f",
+            "line-width": 4.5,
+            "line-dasharray": [1.5, 1.2]
+          }
+        });
+      }
+
+      markerRefs.forEach(({ marker }) => {
+        try { marker.remove(); } catch (_) {}
+      });
+      markerRefs = [];
+
+      const currentItem = tripDays.find(d => d.day === activeDay) || tripDays[0];
+      routeStops.forEach((stop, i) => {
+        const el = document.createElement("div");
+        el.className = "f1-pin" + (i === 0 ? " start" : stop.id === currentItem.stop ? " active" : "");
+        el.textContent = String(i + 1);
+        el.title = `${stop.name} (${stop.day})`;
+
+        const popup = new maplibregl.Popup({ offset: 14, closeButton: false })
+          .setHTML(`<strong>${String(i + 1).padStart(2, "0")} · ${stop.name}</strong><div style="color:#8b93a4">${stop.day}</div>`);
+
+        const marker = new maplibregl.Marker({ element: el })
+          .setLngLat(stop.coords)
+          .setPopup(popup)
+          .addTo(mapInstance);
+
+        el.addEventListener("click", () => {
+          const match = tripDays.find(d => d.stop === stop.id);
+          if (match) selectDay(match.day, false);
+        });
+
+        markerRefs.push({ id: stop.id, el, marker });
+      });
+
+      if (puckMarker) {
+        try { puckMarker.remove(); } catch (_) {}
+      }
+      const puckEl = document.createElement("div");
+      puckEl.className = "nav-puck";
+      puckEl.title = "MG EV · ตำแหน่งยานพาหนะ";
+      puckRotatorEl = document.createElement("div");
+      puckRotatorEl.className = "mg-emblem-rotator";
+      puckRotatorEl.innerHTML = `<div class="mg-oct-badge"><span class="mg-oct-text">MG</span></div>`;
+      puckEl.appendChild(puckRotatorEl);
+
+      puckMarker = new maplibregl.Marker({ element: puckEl })
+        .setLngLat(fullTripCoords[0] || routeStops[0].coords)
+        .addTo(mapInstance);
+
+      mapReady = true;
+      updateCompassHUD(mapInstance.getBearing());
+      scheduleMapResize();
+      fitFullTrip();
+      setStatus(usedFallbackRaster
+        ? "แผนที่พร้อมใช้งาน (โหมด OSM Raster) · 10 จุดหมาย"
+        : "แผนที่พร้อมใช้งาน · เส้นทางทั้งทริป 10 จุดหมาย");
+    } catch (_) {
+      setStatus("แผนที่พร้อมใช้งานบางส่วน · กดปุ่มนำทางเพื่อเปิด Google Maps");
+    }
+  }
+
+  function fitFullTrip() {
+    if (!mapInstance || !mapReady || !window.maplibregl) return;
+    stopSim();
+    document.getElementById("fullTripBtn")?.classList.add("active");
+    try {
+      const bounds = new maplibregl.LngLatBounds();
+      routeStops.forEach(s => bounds.extend(s.coords));
+      mapInstance.fitBounds(bounds, {
+        padding: { top: 75, bottom: 75, left: 45, right: 45 },
+        pitch: is3DMode ? 48 : 15,
+        bearing: is3DMode ? -14 : 0,
+        duration: 850
+      });
+    } catch (_) {}
+    const headline = document.getElementById("hudHeadline");
+    const subline = document.getElementById("hudSubline");
+    if (headline) headline.textContent = "FULL TRIP TRACK · 10 WAYPOINTS";
+    if (subline) subline.textContent = "กรุงเทพฯ → ประจวบฯ → อ่าวคราม → ระนอง → พังงา → ภูเก็ต → กระบี่ → ตรัง → กรุงเทพฯ";
+    setStatus("ภาพรวมเส้นทางทั้งทริป · 20 FEB – 01 MAR 2027");
+  }
+
+  function toggle3D() {
+    is3DMode = !is3DMode;
+    const btn = document.getElementById("nav3dBtn");
+    btn?.classList.toggle("active", is3DMode);
+    if (!mapInstance || !mapReady) return;
+    try {
+      mapInstance.easeTo({
+        pitch: is3DMode ? 62 : 15,
+        bearing: is3DMode ? -14 : 0,
+        duration: 700
+      });
+    } catch (_) {}
+    setStatus(is3DMode ? "เปิดโหมดนำทาง 3D Cockpit View" : "กลับสู่มุมมองแผนที่มาตรฐาน");
+  }
+
+  function stopSim() {
+    if (simRafId !== null) {
+      cancelAnimationFrame(simRafId);
+      simRafId = null;
+    }
+    simLastTs = 0;
+    document.getElementById("simDriveBtn")?.classList.remove("active");
+  }
+
+  function sampleRouteAt(t) {
+    const pts = fullTripCoords && fullTripCoords.length >= 2 ? fullTripCoords : routeStops.map(s => s.coords);
+    const clamped = Math.max(0, Math.min(1, t));
+    const maxIdx = pts.length - 1;
+    const exact = clamped * maxIdx;
+    const i0 = Math.floor(exact);
+    const i1 = Math.min(maxIdx, i0 + 1);
+    const frac = exact - i0;
+    const p0 = pts[i0];
+    const p1 = pts[i1];
+    const coord = [
+      p0[0] + (p1[0] - p0[0]) * frac,
+      p0[1] + (p1[1] - p0[1]) * frac
+    ];
+    const lookIdx = Math.min(maxIdx, i1 + 2);
+    const bearing = computeBearingDeg(coord, pts[lookIdx]);
+    return { coord, bearing };
+  }
+
+  function toggleSimDrive() {
+    if (simRafId !== null) {
+      stopSim();
+      setStatus("หยุดการจำลองเส้นทาง");
+      return;
+    }
+    if (!mapInstance || !mapReady) return;
+    document.getElementById("simDriveBtn")?.classList.add("active");
+    document.getElementById("fullTripBtn")?.classList.remove("active");
+    simProgress = 0;
+    simLastTs = 0;
+    setStatus("กำลังจำลองการขับขี่แบบสมูทตามเส้นทาง SOUTHBOUND 27...");
+
+    const durationMs = 28000;
+    const stepFrame = ts => {
+      if (!simLastTs) simLastTs = ts;
+      const dt = Math.min(100, ts - simLastTs);
+      simLastTs = ts;
+      simProgress += dt / durationMs;
+
+      if (simProgress >= 1) {
+        simProgress = 1;
+        const endSample = sampleRouteAt(1);
+        puckMarker?.setLngLat(endSample.coord);
+        updateCompassHUD(endSample.bearing);
+        stopSim();
+        setStatus("ถึงจุดหมายปลายทาง กรุงเทพฯ (FINISH)");
+        return;
+      }
+
+      const { coord, bearing } = sampleRouteAt(simProgress);
+      const delta = shortestAngleDelta(currentBearing, bearing);
+      const smoothBearing = currentBearing + delta * Math.min(1, dt / 180);
+
+      puckMarker?.setLngLat(coord);
+      updateCompassHUD(smoothBearing);
+
+      try {
+        mapInstance.jumpTo({
+          center: coord,
+          zoom: is3DMode ? 11.2 : 9.6,
+          pitch: is3DMode ? 62 : 35,
+          bearing: smoothBearing
+        });
+      } catch (_) {}
+
+      simRafId = requestAnimationFrame(stepFrame);
+    };
+
+    simRafId = requestAnimationFrame(stepFrame);
+  }
+
+  function locateUser() {
+    if (!navigator.geolocation) {
+      setStatus("เบราว์เซอร์นี้ไม่รองรับการระบุตำแหน่ง", true);
+      return;
+    }
+    setStatus("กำลังค้นหาตำแหน่งปัจจุบัน...");
+    navigator.geolocation.getCurrentPosition(pos => {
+      currentPosition = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      if (mapInstance && mapReady) {
+        puckMarker?.setLngLat([currentPosition.lon, currentPosition.lat]);
+        try {
+          mapInstance.flyTo({ center: [currentPosition.lon, currentPosition.lat], zoom: 12.5, pitch: 45 });
+        } catch (_) {}
+      }
+      setStatus(`ตำแหน่งปัจจุบัน · ความแม่นยำ ~${Math.round(pos.coords.accuracy)} ม.`);
+    }, () => {
+      setStatus("ไม่สามารถเข้าถึงตำแหน่งปัจจุบันได้ กรุณาตรวจสอบสิทธิ์ GPS", true);
+    }, { enableHighAccuracy: true, timeout: 10000 });
+  }
+
+  function initMap() {
+    if (!window.maplibregl) {
+      setStatus("กำลังแสดงโหมดจุดหมายและนำทาง (MapLibre ไม่พร้อมใช้งาน)", true);
+      return;
+    }
+
+    const stylesToTry = [
+      { url: "https://tiles.openfreemap.org/styles/dark", isFallback: false },
+      { url: getRasterFallbackStyle(), isFallback: true }
+    ];
+
+    let attemptIndex = 0;
+    let switched = false;
+
+    const mountMap = () => {
+      const cfg = stylesToTry[attemptIndex] || stylesToTry[stylesToTry.length - 1];
+      if (mapInstance) {
+        try { mapInstance.remove(); } catch (_) {}
+        mapInstance = null;
+      }
+
+      try {
+        mapInstance = new maplibregl.Map({
+          container: "map",
+          style: cfg.url,
+          center: [99.2, 10.2],
+          zoom: 5.4,
+          pitch: 18
+        });
+
+        mapInstance.addControl(new maplibregl.NavigationControl({ showCompass: true }), "bottom-right");
+
+        mapInstance.on("rotate", () => {
+          if (simRafId === null && mapInstance) {
+            try { updateCompassHUD(mapInstance.getBearing()); } catch (_) {}
+          }
+        });
+
+        mapInstance.on("load", () => {
+          attachMapOverlaysAndData(cfg.isFallback);
+          fetchFullTripGeometry();
+        });
+
+        mapInstance.on("error", () => {
+          if (!mapReady && !switched && attemptIndex < stylesToTry.length - 1) {
+            switched = true;
+            attemptIndex += 1;
+            setTimeout(mountMap, 120);
+          }
+        });
+
+        setTimeout(() => {
+          if (!mapReady && !switched && attemptIndex < stylesToTry.length - 1) {
+            switched = true;
+            attemptIndex += 1;
+            mountMap();
+          } else {
+            scheduleMapResize();
+          }
+        }, 4500);
+      } catch (_) {
+        if (!switched && attemptIndex < stylesToTry.length - 1) {
+          switched = true;
+          attemptIndex += 1;
+          mountMap();
+        } else {
+          setStatus("ไม่สามารถเริ่มต้นแผนที่ได้ กรุณากดปุ่มนำทางเพื่อเปิด Google Maps", true);
+        }
+      }
+    };
+
+    mountMap();
+  }
+
+  // Event Bindings
+  document.querySelectorAll(".mode-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.tab;
+      document.querySelectorAll(".mode-tab").forEach(b => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `panel-${target}`));
+      scheduleMapResize();
+    });
+  });
+
+  document.querySelectorAll("[data-focus-stop]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const stopId = btn.getAttribute("data-focus-stop");
+      if (stopId) focusSectorById(stopId);
+    });
+  });
+
+  document.getElementById("sectorStrip")?.addEventListener("click", e => {
+    const btn = e.target.closest("[data-day]");
+    if (btn) selectDay(Number(btn.dataset.day), true);
+  });
+
+  document.getElementById("timingTowerBody")?.addEventListener("click", e => {
+    const row = e.target.closest("[data-day]");
+    if (row) selectDay(Number(row.dataset.day), true);
+  });
+
+  document.getElementById("toggleNoteBtn")?.addEventListener("click", () => {
+    document.getElementById("disclaimerBox")?.classList.toggle("open");
+  });
+
+  document.getElementById("fullTripBtn")?.addEventListener("click", fitFullTrip);
+  document.getElementById("nav3dBtn")?.addEventListener("click", toggle3D);
+  document.getElementById("simDriveBtn")?.addEventListener("click", toggleSimDrive);
+  document.getElementById("locateBtn")?.addEventListener("click", locateUser);
+
+  document.getElementById("openGmapsBtn")?.addEventListener("click", () => {
+    const id = document.getElementById("routeTarget")?.value || "ao-khram";
+    const stop = routeStops.find(s => s.id === id) || routeStops[2];
+    window.open(googleDirectionsUrl(stop), "_blank", "noopener");
+    setStatus(`เปิดเส้นทางนำทางไปยัง ${stop.name} ใน Google Maps`);
+  });
+
+  window.addEventListener("resize", scheduleMapResize);
+
+  renderItineraryUI(false);
+  updateClock();
+  updateCompassHUD(180);
+  setInterval(updateClock, 30000);
+  initMap();
+})();
+</script>
+</body>
+</html>
