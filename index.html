@@ -1979,6 +1979,9 @@
   let evStationsLoaded = false;
   let evLoadPromise = null;
   let stayMarkers = [];
+  let timelineObserver = null;
+  let timelineUserScrollIntent = false;
+  let lastTimelineFocusDay = null;
 
   function setStatus(msg, isError = false) {
     const el = document.getElementById("mapStatus");
@@ -2109,6 +2112,34 @@
       </div>
       <p class="journey-footnote">* คำนวณจากระยะประเมิน 460 กม. ต่อแบตเตอรี่ 100% ยังไม่รวมการชาร์จระหว่างทาง · ค่าจริงขึ้นกับสภาพการขับขี่</p>
     `;
+    if(timelineObserver){timelineObserver.disconnect();timelineObserver=null;}
+    const timelineRoot=document.querySelector(".journey-timeline");
+    if(timelineRoot && "IntersectionObserver" in window){
+      timelineObserver=new IntersectionObserver(entries=>{
+        if(!timelineUserScrollIntent || simActive || !mapInstance || !mapReady)return;
+        const candidate=entries.filter(entry=>entry.isIntersecting && entry.intersectionRatio>=0.58)
+          .sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+        if(!candidate)return;
+        const day=Number(candidate.target.dataset.day);
+        if(!Number.isFinite(day) || day===lastTimelineFocusDay)return;
+        const item=tripDays.find(d=>d.day===day);
+        const stop=item && routeStops.find(s=>s.id===item.stop);
+        if(!item || !stop)return;
+        lastTimelineFocusDay=day;
+        activeDay=day;
+        expandedTimelineDay=day;
+        hasCheckpointSelection=true;
+        timelineRoot.querySelectorAll(".journey-day").forEach(row=>row.classList.toggle("is-scroll-focus",row===candidate.target));
+        updateActiveMarkers(item.stop);
+        highlightLeg(item.fromStop,item.stop);
+        const headline=document.getElementById("hudHeadline");
+        const subline=document.getElementById("hudSubline");
+        if(headline)headline.textContent="SECTOR "+String(day).padStart(2,"0")+" · "+item.title;
+        if(subline)subline.textContent=item.date+" · "+item.stay;
+        mapInstance.flyTo({center:stop.coords,zoom:is3DMode?11.2:8.2,pitch:is3DMode?60:20,duration:520,essential:true});
+      },{threshold:[0.58,0.75]});
+      timelineRoot.querySelectorAll(".journey-day").forEach(row=>timelineObserver.observe(row));
+    }
     const title=document.querySelector(".journey-timeline-head h3");
     if(title)title.textContent="JOURNEY TIMELINE";
     document.getElementById("hudHeadline")?.replaceChildren(document.createTextNode(`SECTOR ${String(current.day).padStart(2,"0")} · ${current.title}`));
@@ -3094,6 +3125,8 @@ document.getElementById("pinCloseIcon")?.addEventListener("click",()=>document.g
 
   window.addEventListener("resize", scheduleMapResize);
 
+  window.addEventListener("wheel",e=>{if(e.target?.closest?.(".journey-timeline"))timelineUserScrollIntent=true;},{passive:true});
+  window.addEventListener("touchmove",e=>{if(e.target?.closest?.(".journey-timeline"))timelineUserScrollIntent=true;},{passive:true});
   renderItineraryUI(false);
   updateClock();
   updateCompassHUD(180);
