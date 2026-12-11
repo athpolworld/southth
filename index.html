@@ -2691,7 +2691,7 @@
     }
     const checkpoints=routeStops.map((stop,i)=>({stop,index:i,distance:nearestRouteDistance(stop.coords,metrics)})).filter((x,i,a)=>i===0||x.distance>a[i-1].distance+0.5);
     const intermediate=checkpoints.slice(1,-1);
-    const baseSpeed=metrics.total/150; // Full route preview ~150 sec before checkpoint easing.
+    const baseSpeed=metrics.total/70; // Faster full-route preview; checkpoint easing is applied only near each stop.
     let previousTs=0;
     let lastCameraUpdate=0;
     const frame=ts=>{
@@ -2700,7 +2700,7 @@
       const oldDistance=simDistanceKm;
       const nextCheckpoint=intermediate[simCheckpointIndex];
       const remainingToCheckpoint=nextCheckpoint?Math.max(0,nextCheckpoint.distance-oldDistance):Infinity;
-      const approachFactor=nextCheckpoint?Math.max(.22,Math.min(1,remainingToCheckpoint/5)):1;
+      const approachFactor=nextCheckpoint&&remainingToCheckpoint<1.8?.42+.58*smoothStep(remainingToCheckpoint/1.8):1;
       const easedDistance=Math.min(metrics.total,oldDistance+baseSpeed*approachFactor*dt/1000);
       if(nextCheckpoint&&oldDistance<nextCheckpoint.distance&&easedDistance>=nextCheckpoint.distance){
         simDistanceKm=nextCheckpoint.distance;
