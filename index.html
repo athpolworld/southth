@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090a0d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ATHPOL TRIP">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/athpol-trip-192.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23090d14%22/%3E%3Cpath d=%22M8 8h48L52 56H12z%22 fill=%22%23ff3b1f%22/%3E%3Cpath d=%22M20 42V22h5l7 10 7-10h5v20h-6V31l-6 8-6-8v11z%22 fill=%22white%22/%3E%3C/svg%3E">
   <meta name="description" content="SOUTHBOUND 27 — THE SLOW ROUTE | 20 February – 1 March 2027">
   <title>SOUTHBOUND 27 — THE SLOW ROUTE | ATHPOL TRIP</title>
@@ -1813,16 +1819,17 @@
     }
   ];
 
+  // Canonical route checkpoints. City pins use mapped town-centre reference points.
   const routeStops = [
-    { id: "bangkok", name: "กรุงเทพฯ", coords: [100.5018, 13.7563], day: "START" },
-    { id: "prachuap-out", name: "ประจวบคีรีขันธ์", coords: [99.7937, 11.8037], day: "ROUTE" },
-    { id: "ao-khram", name: "บ้านตาโฮมสเตย์ · อ่าวคราม", coords: [99.2348771733, 10.2330626500], day: "DAY 01 · verified village location" },
-    { id: "ranong", name: "ระนอง", coords: [98.6040, 9.9658], day: "DAY 02–03" },
-    { id: "phang-nga", name: "พังงา", coords: [98.5290, 8.4500], day: "DAY 04" },
-    { id: "phuket", name: "ภูเก็ต", coords: [98.3923, 7.8804], day: "DAY 05" },
-    { id: "krabi", name: "กระบี่", coords: [98.9063, 8.0863], day: "DAY 06–07" },
-    { id: "trang", name: "ตรัง", coords: [99.6114, 7.5594], day: "DAY 08–09" },
-    { id: "prachuap-return", name: "ประจวบคีรีขันธ์ · ขากลับ", coords: [99.7937, 11.8037], day: "DAY 10" },
+    { id: "bangkok", name: "กรุงเทพฯ · START", coords: [100.5018, 13.7563], day: "START" },
+    { id: "prachuap-out", name: "ประจวบคีรีขันธ์", coords: [99.7967, 11.8058], day: "ROUTE" },
+    { id: "ao-khram", name: "บ้านตาโฮมสเตย์ · อ่าวคราม", coords: [99.2348771733, 10.2330626500], day: "DAY 01 · homestay area reference" },
+    { id: "ranong", name: "ระนอง", coords: [98.63476, 9.96583], day: "DAY 02–03" },
+    { id: "phang-nga", name: "พังงา", coords: [98.52985, 8.45091], day: "DAY 04" },
+    { id: "phuket", name: "เมืองภูเก็ต · Old Town", coords: [98.39207, 7.88456], day: "DAY 05" },
+    { id: "krabi", name: "เมืองกระบี่", coords: [98.91052, 8.07257], day: "DAY 06–07" },
+    { id: "trang", name: "เมืองตรัง", coords: [99.61141, 7.55633], day: "DAY 08–09" },
+    { id: "prachuap-return", name: "ประจวบคีรีขันธ์ · ขากลับ", coords: [99.7967, 11.8058], day: "DAY 10" },
     { id: "bangkok-end", name: "กรุงเทพฯ · FINISH", coords: [100.5018, 13.7563], day: "FINISH" }
   ];
 
@@ -2349,32 +2356,34 @@
       markerRefs = [];
 
       const currentItem = tripDays.find(d => d.day === activeDay) || tripDays[0];
-      routeStops.forEach((stop, i) => {
-        const el = document.createElement("div");
-        const isActive = stop.id === currentItem.stop;
-        const isStart = i === 0;
-        const isPassed = i < Math.max(0, activeDay - 1);
-        el.className = "f1-checkpoint" + (isStart ? " start" : "") + (isActive ? " active" : "") + (isPassed ? " passed" : "");
-        const shortName = ({ "กรุงเทพฯ":"BKK", "ประจวบคีรีขันธ์":"ประจวบ", "อ่าวคราม · สวี":"อ่าวคราม", "ระนอง":"ระนอง", "พังงา":"พังงา", "ภูเก็ต":"ภูเก็ต", "กระบี่":"กระบี่", "ตรัง":"ตรัง", "ประจวบคีรีขันธ์ · ขากลับ":"ประจวบ · กลับ", "กรุงเทพฯ · FINISH":"FINISH" })[stop.name] || stop.name;
-        el.innerHTML = '<span class="f1-checkpoint-core"><span>' + String(i + 1).padStart(2,"0") + '</span></span><span class="f1-checkpoint-label">' + shortName + '</span>';
-        el.title = String(i + 1).padStart(2,"0") + ' · ' + stop.name + ' (' + stop.day + ')';
-        el.dataset.stopId = stop.id;
-        el.setAttribute("aria-label", el.title);
-
-        const popup = new maplibregl.Popup({ offset: 14, closeButton: false })
-          .setHTML(`<strong>${String(i + 1).padStart(2, "0")} · ${stop.name}</strong><div style="color:#8b93a4">${stop.day}</div>`);
-
-        const marker = new maplibregl.Marker({ element: el })
-          .setLngLat(stop.coords)
-          .setPopup(popup)
-          .addTo(mapInstance);
-
-        el.addEventListener("click", () => {
-          const match = tripDays.find(d => d.stop === stop.id);
-          if (match) selectDay(match.day, false);
+      const pinGroups=[];
+      routeStops.forEach((stop,index)=>{
+        const key=stop.coords.map(v=>Number(v).toFixed(4)).join(",");
+        let group=pinGroups.find(g=>g.key===key);
+        if(!group){group={key,coords:stop.coords,stops:[],indexes:[]};pinGroups.push(group);}
+        group.stops.push(stop);group.indexes.push(index);
+      });
+      pinGroups.forEach(group=>{
+        const stop=group.stops.find(x=>x.id===currentItem.stop)||group.stops[0];
+        const isActive=group.stops.some(x=>x.id===currentItem.stop);
+        const isStart=group.stops.some(x=>x.id==="bangkok");
+        const isPassed=group.indexes.every(i=>i<Math.max(0,activeDay-1));
+        const seq=group.indexes.map(i=>String(i+1).padStart(2,"0"));
+        const shortName=group.stops.length>1?(isStart?"BKK · START/FINISH":"ประจวบ · OUT/RETURN"):
+          ({"กรุงเทพฯ · START":"BKK","ประจวบคีรีขันธ์":"ประจวบ","บ้านตาโฮมสเตย์ · อ่าวคราม":"อ่าวคราม","ระนอง":"ระนอง","พังงา":"พังงา","เมืองภูเก็ต · Old Town":"ภูเก็ต","เมืองกระบี่":"กระบี่","เมืองตรัง":"ตรัง"}[stop.name]||stop.name);
+        const el=document.createElement("div");
+        el.className="f1-checkpoint"+(isStart?" start":"")+(isActive?" active":"")+(isPassed?" passed":"");
+        el.innerHTML='<span class="f1-checkpoint-core"><span>'+seq.join("/")+'</span></span><span class="f1-checkpoint-label">'+shortName+'</span>';
+        el.title=group.stops.map((x,i)=>String(group.indexes[i]+1).padStart(2,"0")+" · "+x.name+" ("+x.day+")").join(" / ");
+        el.dataset.stopId=stop.id;el.setAttribute("aria-label",el.title);
+        const popup=new maplibregl.Popup({offset:14,closeButton:false}).setText(el.title);
+        const marker=new maplibregl.Marker({element:el}).setLngLat(group.coords).setPopup(popup).addTo(mapInstance);
+        el.addEventListener("click",()=>{
+          const matches=group.stops.map(x=>tripDays.find(d=>d.stop===x.id)).filter(Boolean);
+          const match=matches.find(d=>d.day===activeDay)||matches[0];
+          if(match)selectDay(match.day,false);
         });
-
-        markerRefs.push({ id: stop.id, el, marker });
+        markerRefs.push({id:stop.id,el,marker});
       });
 
       if (puckMarker) {
@@ -2861,7 +2870,17 @@
   }
 
   const PIN_KEY="southbound27.mapPins.v1"; let pins=[]; let pinMarkers=[];
-  function loadPins(){try{const v=JSON.parse(localStorage.getItem(PIN_KEY)||"[]");pins=Array.isArray(v)?v:[];}catch(e){pins=[];}drawPinList();}
+  const PIN_RESET_KEY="southbound27.routePinsReset.v2";
+  function loadPins(){
+    try{
+      if(!localStorage.getItem(PIN_RESET_KEY)){
+        localStorage.removeItem(PIN_KEY);
+        localStorage.setItem(PIN_RESET_KEY,"1");
+      }
+      const v=JSON.parse(localStorage.getItem(PIN_KEY)||"[]");pins=Array.isArray(v)?v:[];
+    }catch(e){pins=[];}
+    drawPinList();
+  }
   function drawPinList(){const box=document.getElementById("mapPinList");if(!box)return;box.textContent="";pins.forEach(p=>{const row=document.createElement("div");row.className="pin-row";const label=document.createElement("span");label.textContent=p.name+" · "+p.category;const del=document.createElement("button");del.type="button";del.textContent="ลบ";del.dataset.del=p.id;row.append(label,del);box.appendChild(row);});}
   function drawPinMarkers(){pinMarkers.forEach(m=>m.remove());pinMarkers=[];if(!mapReady||!mapInstance)return;pins.forEach(p=>{const el=document.createElement("div");el.className="custom-map-pin";const t=document.createElement("span");t.textContent=p.category==="charging"?"E":p.category==="food"?"F":p.category==="stay"?"S":"P";el.appendChild(t);const pop=new maplibregl.Popup({offset:14}).setText(p.name+" · "+(p.note||""));pinMarkers.push(new maplibregl.Marker({element:el}).setLngLat([p.lng,p.lat]).setPopup(pop).addTo(mapInstance));});}
   function savePins(){
@@ -2968,6 +2987,9 @@ document.getElementById("pinCloseIcon")?.addEventListener("click",()=>document.g
   updateCompassHUD(180);
   setInterval(updateClock, 30000);
   initMap();
+  if("serviceWorker" in navigator){
+    window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}),{once:true});
+  }
 })();
 </script>
 </body>
