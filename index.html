@@ -1446,11 +1446,13 @@
 
   
 /* Stable MG vehicle marker: always above route and checkpoints */
-#map .maplibregl-marker:has(.nav-puck){z-index:30!important}
+#map .maplibregl-marker.nav-puck{z-index:100!important}
+#map .maplibregl-marker:has(.nav-puck){z-index:100!important}
+#map .maplibregl-marker.custom-map-pin{z-index:8!important}
 .nav-puck{width:48px!important;height:48px!important;min-width:48px;min-height:48px;border:2px solid #00d4ff!important;background:radial-gradient(circle,#123344 0%,#07121c 72%)!important;box-shadow:0 0 0 5px #00d4ff22,0 0 26px #00d4ffb0!important;display:grid!important;place-items:center!important;opacity:1!important;visibility:visible!important}
 .nav-puck .mg-emblem-rotator{width:36px!important;height:36px!important;display:grid!important;place-items:center!important;transform:rotate(0deg)!important}
-.nav-puck .mg-emblem-rotator img{display:none!important}
-.nav-puck .mg-emblem-rotator::after{content:"MG";display:grid;place-items:center;width:32px;height:32px;clip-path:polygon(28% 0,72% 0,100% 28%,100% 72%,72% 100%,28% 100%,0 72%,0 28%);background:#f5fbff;color:#111923;font:800 13px/1 "Space Grotesk",sans-serif;letter-spacing:-1px}
+.nav-puck .mg-emblem-rotator img{display:block!important;width:31px!important;height:31px!important;object-fit:contain!important}
+.nav-puck .mg-emblem-rotator::after{content:none!important}
 
   </style>
 </head>
@@ -1822,13 +1824,13 @@
   // Canonical route checkpoints. City pins use mapped town-centre reference points.
   const routeStops = [
     { id: "bangkok", name: "กรุงเทพฯ · START", coords: [100.5018, 13.7563], day: "START" },
-    { id: "prachuap-out", name: "ประจวบคีรีขันธ์", coords: [99.7967, 11.8058], day: "ROUTE" },
+    { id: "prachuap-out", name: "ประจวบคีรีขันธ์", coords: [99.8000, 11.8170], day: "ROUTE · city reference" },
     { id: "ao-khram", name: "บ้านตาโฮมสเตย์ · อ่าวคราม", coords: [99.2348771733, 10.2330626500], day: "DAY 01 · homestay area reference" },
-    { id: "ranong", name: "ระนอง", coords: [98.63476, 9.96583], day: "DAY 02–03" },
-    { id: "phang-nga", name: "พังงา", coords: [98.52985, 8.45091], day: "DAY 04" },
-    { id: "phuket", name: "เมืองภูเก็ต · Old Town", coords: [98.39207, 7.88456], day: "DAY 05" },
-    { id: "krabi", name: "เมืองกระบี่", coords: [98.91052, 8.07257], day: "DAY 06–07" },
-    { id: "trang", name: "เมืองตรัง", coords: [99.61141, 7.55633], day: "DAY 08–09" },
+    { id: "ranong", name: "ระนอง", coords: [98.60846, 9.95287], day: "DAY 02–03 · city reference" },
+    { id: "phang-nga", name: "พังงา", coords: [98.52553, 8.45014], day: "DAY 04 · city reference" },
+    { id: "phuket", name: "ภูเก็ต", coords: [98.3922504, 7.8804479], day: "DAY 05 · city reference" },
+    { id: "krabi", name: "เมืองกระบี่", coords: [98.91052, 8.07257], day: "DAY 06–07 · city reference" },
+    { id: "trang", name: "เมืองตรัง", coords: [99.61141, 7.55633], day: "DAY 08–09 · city reference" },
     { id: "prachuap-return", name: "ประจวบคีรีขันธ์ · ขากลับ", coords: [99.7967, 11.8058], day: "DAY 10" },
     { id: "bangkok-end", name: "กรุงเทพฯ · FINISH", coords: [100.5018, 13.7563], day: "FINISH" }
   ];
@@ -2406,8 +2408,9 @@
       mapReady = true;
       updateCompassHUD(mapInstance.getBearing());
       drawPinMarkers();
-      scheduleMapResize();
-      fitFullTrip();
+      mapInstance.resize();
+      requestAnimationFrame(()=>{if(mapInstance&&mapReady){mapInstance.resize();fitFullTrip();}});
+      setTimeout(()=>{if(mapInstance&&mapReady)mapInstance.resize();},180);
       setStatus(usedFallbackRaster
         ? "แผนที่พร้อมใช้งาน (โหมด OSM Raster) · 10 จุดหมาย"
         : "แผนที่พร้อมใช้งาน · เส้นทางทั้งทริป 10 จุดหมาย");
@@ -2428,12 +2431,19 @@
     }
     document.getElementById("fullTripBtn")?.classList.add("active");
     try {
+      // Resize before fitting: on mobile the map container often changes height after
+      // the first style load. Fitting against stale dimensions causes a world-scale view.
+      mapInstance.resize();
       const bounds = new maplibregl.LngLatBounds();
       routeStops.forEach(s => bounds.extend(s.coords));
+      const mobileView = window.matchMedia("(max-width: 920px)").matches;
       mapInstance.fitBounds(bounds, {
-        padding: { top: 75, bottom: 75, left: 45, right: 45 },
-        pitch: is3DMode ? 48 : 15,
-        bearing: is3DMode ? -14 : 0,
+        padding: mobileView
+          ? { top: 62, bottom: 62, left: 34, right: 34 }
+          : { top: 72, bottom: 72, left: 72, right: 72 },
+        maxZoom: mobileView ? 7.2 : 8.0,
+        pitch: is3DMode ? 42 : 0,
+        bearing: is3DMode ? -8 : 0,
         duration: 850
       });
     } catch (_) {}
@@ -2726,11 +2736,15 @@
     clearEvMarkers();
     if(tab==="stays"){
       if(!stayMarkers.length){
-        const stayEl=document.createElement("div");stayEl.className="custom-map-pin";const t=document.createElement("span");t.textContent="S";stayEl.appendChild(t);
-        stayMarkers.push(new maplibregl.Marker({element:stayEl}).setLngLat([99.2470,10.2100]).setPopup(new maplibregl.Popup({offset:14}).setText("บ้านตาโฮมสเตย์ · อ่าวคราม (ตำแหน่งโดยประมาณ)")).addTo(mapInstance));
+        const stayStop=routeStops.find(x=>x.id==="ao-khram");
+        if(stayStop){
+          const stayEl=document.createElement("div");stayEl.className="custom-map-pin";const t=document.createElement("span");t.textContent="S";stayEl.appendChild(t);
+          stayMarkers.push(new maplibregl.Marker({element:stayEl}).setLngLat(stayStop.coords).setPopup(new maplibregl.Popup({offset:14}).setText("อ่าวคราม · จุดอ้างอิงพื้นที่ ไม่ใช่พิกัดยืนยันตัวอาคาร")).addTo(mapInstance));
+        }
       }
       stayMarkers.forEach(m=>m.getElement().style.display="");
-      mapInstance.flyTo({center:[99.2470,10.2100],zoom:12,duration:650});
+      const aoKhram=routeStops.find(x=>x.id==="ao-khram");
+      if(aoKhram)mapInstance.flyTo({center:aoKhram.coords,zoom:11,duration:650});
     } else {
       stayMarkers.forEach(m=>m.getElement().style.display="none");
       if(tab==="ev") { if(evStationsLoaded)renderEvStations(); else { const status=document.getElementById("evDataStatus"); if(status)status.textContent="กดปุ่มอัปเดตตำแหน่งและสถานีบนแผนที่เพื่อค้นหาข้อมูล"; } }
@@ -2873,7 +2887,7 @@
   }
 
   const PIN_KEY="southbound27.mapPins.v1"; let pins=[]; let pinMarkers=[];
-  const PIN_RESET_KEY="southbound27.routePinsReset.v2";
+  const PIN_RESET_KEY="southbound27.routePinsReset.v3";
   function loadPins(){
     try{
       if(!localStorage.getItem(PIN_RESET_KEY)){
