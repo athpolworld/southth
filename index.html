@@ -1576,7 +1576,48 @@
   .journey-day.is-scroll-focus .journey-dot{box-shadow:0 0 0 5px rgba(0,212,255,.1),0 0 14px var(--day-color)}
   @media(prefers-reduced-motion:reduce){.race-loader,.race-light,.race-loader-progress,.f1-checkpoint{animation:none!important;transition:none!important}}
 
-  </style>
+  
+  /* Responsive hardening: keep MapLibre marker positioning independent from marker content. */
+  #map .maplibregl-marker.f1-checkpoint{position:absolute!important;width:max-content!important;max-width:none!important;min-width:0!important;height:auto!important;margin:0!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;pointer-events:auto;box-sizing:border-box}
+  #map .maplibregl-marker.f1-checkpoint .f1-checkpoint-core,#map .maplibregl-marker.f1-checkpoint .f1-checkpoint-label{flex:0 0 auto}
+  @media(max-width:920px){
+    .map-hud-top{display:grid!important;grid-template-columns:minmax(0,1fr);align-items:start;gap:7px!important}
+    .map-hud-top .hud-banner{width:100%;max-width:none!important;min-width:0;box-sizing:border-box}
+    .map-hud-top .hud-controls{width:100%;max-width:none!important;min-width:0;min-height:36px;display:flex;flex-flow:row nowrap;justify-content:flex-start;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;padding:2px 0 5px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    .map-hud-top .hud-controls::-webkit-scrollbar{display:none}
+    .map-hud-top .hud-controls>*{flex:0 0 auto;max-width:none}
+    .map-hud-top .hud-controls .hud-btn{height:34px;min-height:34px;white-space:nowrap}
+    .map-pin-tools{top:calc(10px + 56px + 48px)!important;right:10px;z-index:30}
+    .map-pin-panel,.map-pin-panel.open{z-index:1200}
+    .map-hud-bottom{z-index:12}
+    .mode-tabs{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+    .telemetry-pane{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+    .journey-day-trigger,.journey-day-main{min-width:0}
+    .journey-day-meta{min-width:0;flex-wrap:wrap}
+    .journey-day-meta em{margin-left:auto}
+    .journey-day-main strong{overflow-wrap:anywhere}
+    .journey-day-main small{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+    .journey-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .journey-stats span{min-width:0}
+    .journey-stats b{overflow-wrap:anywhere}
+  }
+  @media(max-width:420px){
+    .map-hud-top{left:8px!important;right:8px!important}
+    .map-hud-top .hud-banner{padding:8px 9px}
+    .map-hud-top .hud-controls{gap:5px}
+    .map-hud-top .hud-controls .hud-btn{padding:0 8px;font-size:10px}
+    .map-pin-tools{right:8px}
+    .journey-timeline-head{align-items:flex-start;flex-wrap:wrap}
+    .journey-count{margin-left:auto}
+  }
+  @media(max-width:360px){
+    .journey-day-trigger{grid-template-columns:20px minmax(0,1fr) 16px;gap:7px}
+    .journey-day-meta em{font-size:8px}
+    .journey-stats{gap:5px}
+    .journey-stats small{font-size:9px}
+    .journey-stats b{font-size:11px}
+  }
+</style>
 </head>
 <body>
 <div class="race-loader" id="raceLoader" role="status" aria-live="polite">
@@ -2356,7 +2397,6 @@
     if (!mapInstance || !window.maplibregl) return;
 
     try {
-      ensureTerrainSource();
       if (!mapInstance.getSource("full-trip-src")) {
         mapInstance.addSource("full-trip-src", {
           type: "geojson",
@@ -2539,17 +2579,8 @@
     btn?.classList.toggle("active", is3DMode);
     if (!mapInstance || !mapReady) return;
     try {
-      if (is3DMode) {
-        ensureTerrainSource();
-        if (mapInstance.getSource("sb27-terrain-dem") && typeof mapInstance.setTerrain === "function") {
-          mapInstance.setTerrain({ source: "sb27-terrain-dem", exaggeration: 2.15 });
-          if(mapInstance.getLayer("sb27-terrain-hillshade")){
-            mapInstance.setPaintProperty("sb27-terrain-hillshade","hillshade-exaggeration",0.95);
-          }
-        }
-      } else if (typeof mapInstance.setTerrain === "function") {
-        mapInstance.setTerrain(null);
-      }
+      // Keep 3D as a camera tilt only. The public demo DEM endpoint returns 404 tiles.
+      if (typeof mapInstance.setTerrain === "function") mapInstance.setTerrain(null);
       mapInstance.easeTo({
         pitch: is3DMode ? 64 : 15,
         bearing: is3DMode ? -8 : 0,
@@ -2559,7 +2590,7 @@
     } catch (_) {
       setStatus("อุปกรณ์หรือแผนที่ไม่รองรับ Terrain 3D · ใช้มุมเอียงแทน", true);
     }
-    setStatus(is3DMode ? "3D TERRAIN · แสดงมิติภูเขา ความสูง และแนวภูมิประเทศ" : "กลับสู่มุมมองแผนที่มาตรฐาน");
+    setStatus(is3DMode ? "3D VIEW · มุมมองแผนที่แบบเอียง" : "กลับสู่มุมมองแผนที่มาตรฐาน");
   }
 
   function updateDriveControls() {
@@ -2954,6 +2985,19 @@
           center: [99.2, 10.2],
           zoom: 5.4,
           pitch: 18
+        });
+
+        // Local fallback for a sprite referenced by some map styles.
+        mapInstance.on("styleimagemissing", event => {
+          if (event.id !== "circle-11" || mapInstance.hasImage(event.id)) return;
+          const canvas = document.createElement("canvas");
+          canvas.width = 24; canvas.height = 24;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return;
+          ctx.beginPath(); ctx.arc(12, 12, 7, 0, Math.PI * 2);
+          ctx.fillStyle = "#00d4ff"; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = "#07111b"; ctx.stroke();
+          mapInstance.addImage(event.id, ctx.getImageData(0, 0, 24, 24));
         });
 
         mapInstance.addControl(new maplibregl.NavigationControl({ showCompass: true }), "bottom-right");
