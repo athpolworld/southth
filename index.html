@@ -2126,13 +2126,13 @@
       const markerNode=puckMarker.getElement();
       markerNode.style.opacity="0";
       markerNode.style.visibility="hidden";
-      if(markerNode.parentElement)markerNode.parentElement.style.display="none";
+      // Keep the shared MapLibre canvas/marker container visible.
     } else {
       if(fixedNavPuckEl)fixedNavPuckEl.style.display="none";
       const markerNode=puckMarker.getElement();
       markerNode.style.opacity="1";
       markerNode.style.visibility="visible";
-      if(markerNode.parentElement)markerNode.parentElement.style.display="";
+      
     }
   }
   let is3DMode = false;
