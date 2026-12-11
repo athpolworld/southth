@@ -1796,7 +1796,7 @@
   const routeStops = [
     { id: "bangkok", name: "กรุงเทพฯ", coords: [100.5018, 13.7563], day: "START" },
     { id: "prachuap-out", name: "ประจวบคีรีขันธ์", coords: [99.7937, 11.8037], day: "ROUTE" },
-    { id: "ao-khram", name: "อ่าวคราม · สวี", coords: [99.2470, 10.2100], day: "DAY 01 · approximate area" },
+    { id: "ao-khram", name: "บ้านตาโฮมสเตย์ · อ่าวคราม", coords: [99.2348771733, 10.2330626500], day: "DAY 01 · verified village location" },
     { id: "ranong", name: "ระนอง", coords: [98.6040, 9.9658], day: "DAY 02–03" },
     { id: "phang-nga", name: "พังงา", coords: [98.5290, 8.4500], day: "DAY 04" },
     { id: "phuket", name: "ภูเก็ต", coords: [98.3923, 7.8804], day: "DAY 05" },
@@ -2172,8 +2172,8 @@
           geometry: { type: "LineString", coordinates: fullTripCoords }
         });
       }
-      if (puckMarker && fullTripCoords.length) {
-        puckMarker.setLngLat(fullTripCoords[0]);
+      if (puckMarker && routeStops[0]?.coords) {
+        puckMarker.setLngLat(routeStops[0].coords);
       }
     } catch (_) {}
   }
@@ -2191,20 +2191,13 @@
       const data = await res.json();
       if (data && data.routes && data.routes[0] && data.routes[0].geometry && Array.isArray(data.routes[0].geometry.coordinates)) {
         const routed = data.routes[0];
-        // OSRM returns the road-snapped location for each supplied waypoint.
-        // Use these snapped coordinates for checkpoint pins so they sit on the same road network as the route.
-        if (Array.isArray(routed.waypoints) && routed.waypoints.length === routeStops.length) {
-          routed.waypoints.forEach((waypoint,index)=>{
-            const loc=waypoint && waypoint.location;
-            if(Array.isArray(loc)&&loc.length===2&&Number.isFinite(loc[0])&&Number.isFinite(loc[1])){
-              routeStops[index].coords=[loc[0],loc[1]];
-            }
-          });
-          markerRefs.forEach(({id,marker})=>{
-            const stop=routeStops.find(item=>item.id===id);
-            if(stop)marker.setLngLat(stop.coords);
-          });
-        }
+        // Keep destination pins anchored to the planned destination coordinates.
+        // OSRM waypoint locations are road-snapped routing references only; they must never
+        // overwrite the user's actual destination pins or shift the MG vehicle marker.
+        markerRefs.forEach(({id,marker})=>{
+          const stop=routeStops.find(item=>item.id===id);
+          if(stop)marker.setLngLat(stop.coords);
+        });
         fullTripCoords = routed.geometry.coordinates;
         fullTripLegs = Array.isArray(routed.legs) ? routed.legs.map(leg => Number(leg.distance || 0) / 1000) : null;
         fullTripDistanceSource = fullTripLegs && fullTripLegs.length === routeStops.length - 1 ? "road" : "unavailable";
@@ -2339,6 +2332,8 @@
         const shortName = ({ "กรุงเทพฯ":"BKK", "ประจวบคีรีขันธ์":"ประจวบ", "อ่าวคราม · สวี":"อ่าวคราม", "ระนอง":"ระนอง", "พังงา":"พังงา", "ภูเก็ต":"ภูเก็ต", "กระบี่":"กระบี่", "ตรัง":"ตรัง", "ประจวบคีรีขันธ์ · ขากลับ":"ประจวบ · กลับ", "กรุงเทพฯ · FINISH":"FINISH" })[stop.name] || stop.name;
         el.innerHTML = '<span class="f1-checkpoint-core"><span>' + String(i + 1).padStart(2,"0") + '</span></span><span class="f1-checkpoint-label">' + shortName + '</span>';
         el.title = String(i + 1).padStart(2,"0") + ' · ' + stop.name + ' (' + stop.day + ')';
+        el.dataset.stopId = stop.id;
+        el.setAttribute("aria-label", el.title);
 
         const popup = new maplibregl.Popup({ offset: 14, closeButton: false })
           .setHTML(`<strong>${String(i + 1).padStart(2, "0")} · ${stop.name}</strong><div style="color:#8b93a4">${stop.day}</div>`);
