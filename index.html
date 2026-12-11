@@ -2180,8 +2180,23 @@
       if (!res.ok) throw new Error("OSRM response not OK");
       const data = await res.json();
       if (data && data.routes && data.routes[0] && data.routes[0].geometry && Array.isArray(data.routes[0].geometry.coordinates)) {
-        fullTripCoords = data.routes[0].geometry.coordinates;
-        fullTripLegs = Array.isArray(data.routes[0].legs) ? data.routes[0].legs.map(leg => Number(leg.distance || 0) / 1000) : null;
+        const routed = data.routes[0];
+        // OSRM returns the road-snapped location for each supplied waypoint.
+        // Use these snapped coordinates for checkpoint pins so they sit on the same road network as the route.
+        if (Array.isArray(routed.waypoints) && routed.waypoints.length === routeStops.length) {
+          routed.waypoints.forEach((waypoint,index)=>{
+            const loc=waypoint && waypoint.location;
+            if(Array.isArray(loc)&&loc.length===2&&Number.isFinite(loc[0])&&Number.isFinite(loc[1])){
+              routeStops[index].coords=[loc[0],loc[1]];
+            }
+          });
+          markerRefs.forEach(({id,marker})=>{
+            const stop=routeStops.find(item=>item.id===id);
+            if(stop)marker.setLngLat(stop.coords);
+          });
+        }
+        fullTripCoords = routed.geometry.coordinates;
+        fullTripLegs = Array.isArray(routed.legs) ? routed.legs.map(leg => Number(leg.distance || 0) / 1000) : null;
         fullTripDistanceSource = fullTripLegs && fullTripLegs.length === routeStops.length - 1 ? "road" : "unavailable";
         syncRouteSourceData();
         const km = Math.round((data.routes[0].distance || 0) / 1000);
@@ -2365,6 +2380,8 @@
   function fitFullTrip() {
     if (!mapInstance || !mapReady || !window.maplibregl) return;
     stopSim(true);
+    // Full-trip overview always places the MG vehicle at the true route start, never at the previous simulation endpoint.
+    if(puckMarker && routeStops[0]?.coords) puckMarker.setLngLat(routeStops[0].coords);
     document.getElementById("fullTripBtn")?.classList.add("active");
     try {
       const bounds = new maplibregl.LngLatBounds();
