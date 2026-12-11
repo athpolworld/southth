@@ -1553,20 +1553,31 @@
   @media(max-width:600px){.journey-timeline-head h3{font-size:17px}.journey-day-main strong{font-size:15px}.journey-day-trigger{gap:9px;padding:12px 4px 12px 0}.journey-day-detail{margin-left:32px}.journey-stats b{font-size:12px}.journey-day-meta{font-size:10px}}
 
   
-  /* F1 race-start loading screen */
-  .race-loader{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#080a0f;opacity:1;visibility:visible;transition:opacity .55s ease,visibility .55s ease}
+  /* SOUTHBOUND 27 · Formula-style start gantry */
+  .race-loader{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#171c25 0%,#090b10 48%,#050609 100%);opacity:1;visibility:visible;transition:opacity .65s ease,visibility .65s ease}
+  .race-loader:before{content:"";position:absolute;inset:0;opacity:.16;background:repeating-linear-gradient(0deg,transparent 0 3px,#ffffff08 4px),linear-gradient(90deg,transparent 49.9%,#ffffff12 50%,transparent 50.1%);pointer-events:none}
   .race-loader.is-done{opacity:0;visibility:hidden;pointer-events:none}
-  .race-loader-inner{width:min(440px,86vw);text-align:center}
-  .race-loader-brand{font:700 11px "JetBrains Mono",monospace;letter-spacing:.22em;color:#9ca7b5}
-  .race-loader-title{margin:18px 0 24px;font:700 clamp(22px,5vw,34px) "Space Grotesk",sans-serif;letter-spacing:.04em;color:#f5f7fa;transition:color .2s ease}
-  .race-lights{display:flex;justify-content:center;gap:12px;margin:0 auto 24px;padding:16px 20px;background:linear-gradient(180deg,#202630,#0d1118);border:1px solid #384252;border-radius:12px;box-shadow:0 12px 28px #0008,inset 0 1px #ffffff12}
-  .race-light{width:22px;height:22px;border-radius:50%;background:#171c24;border:2px solid #465161;box-shadow:inset 0 0 0 4px #080a0f;transition:background .08s,box-shadow .08s,border-color .08s}
-  .race-light.is-on{background:#ff3028;border-color:#ff756d;box-shadow:0 0 20px rgba(255,48,40,.9),inset 0 0 0 4px #080a0f}
-  .race-loader.is-released .race-light{background:#171c24;border-color:#465161;box-shadow:inset 0 0 0 4px #080a0f}
-  .race-loader.is-released .race-loader-title{color:#00d4ff}
-  .race-loader-bar{height:3px;background:#202630;overflow:hidden}
-  .race-loader-progress{height:100%;width:100%;background:#00d4ff}
-  .race-loader-status{margin-top:12px;color:#7e8998;font:10px "JetBrains Mono",monospace;letter-spacing:.12em}
+  .race-loader-inner{position:relative;width:min(620px,92vw);text-align:center;padding:24px 0}
+  .race-loader-brand{font:700 10px "JetBrains Mono",monospace;letter-spacing:.28em;color:#8e99a8}
+  .race-loader-title{margin:20px 0 10px;font:700 clamp(24px,5.8vw,42px) "Space Grotesk",sans-serif;letter-spacing:.055em;color:#f5f7fa;transition:color .15s ease,text-shadow .15s ease}
+  .race-loader-subtitle{margin:0 0 34px;color:#737f8e;font:10px "JetBrains Mono",monospace;letter-spacing:.18em}
+  .start-gantry{position:relative;width:min(520px,90vw);margin:0 auto 28px;padding:0 22px 14px}
+  .start-gantry:before,.start-gantry:after{content:"";position:absolute;top:0;bottom:0;width:9px;background:linear-gradient(90deg,#10141b,#39414d 48%,#10141b);border:1px solid #505967;box-shadow:0 0 14px #000;z-index:0}
+  .start-gantry:before{left:8px}.start-gantry:after{right:8px}
+  .gantry-beam{position:relative;z-index:1;height:15px;margin:0 0 -1px;border:1px solid #596270;border-bottom-color:#111722;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#535c69 0%,#202630 35%,#0c1017 100%);box-shadow:0 5px 14px #000b}
+  .race-lights{position:relative;z-index:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1.5vw,12px);padding:14px clamp(9px,2.8vw,22px) 17px;background:linear-gradient(180deg,#222a35 0%,#111720 42%,#080b11 100%);border:1px solid #5a6574;border-top-color:#8993a0;border-radius:0 0 8px 8px;box-shadow:0 18px 36px #000c,inset 0 1px #ffffff22}
+  .start-light-unit{height:clamp(56px,13vw,76px);display:grid;place-items:center;position:relative;border-radius:7px;background:linear-gradient(180deg,#0b0e14,#171d27 50%,#080a0f);border:1px solid #303947;box-shadow:inset 0 2px 6px #000,0 1px #ffffff0c}
+  .start-light-unit:before{content:"";position:absolute;inset:5px;border-radius:5px;border:1px solid #ffffff08;pointer-events:none}
+  .race-light{width:clamp(27px,6.3vw,42px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a414b 0%,#171c24 45%,#080a0e 72%);border:3px solid #4b5664;box-shadow:inset 0 0 0 3px #080a0f,inset 0 3px 7px #000b,0 1px 1px #ffffff18;transition:background .08s,border-color .08s,box-shadow .08s}
+  .start-light-unit.is-on .race-light{background:radial-gradient(circle at 35% 28%,#ffaaa3 0%,#ff3b32 28%,#d30d12 65%,#65070b 100%);border-color:#ff8b83;box-shadow:0 0 8px #ff332e,0 0 22px #ff3028b8,0 0 42px #ff302855,inset 0 0 0 3px #5a080b,inset 0 2px 5px #ffffff55}
+  .gantry-foot{width:calc(100% - 22px);height:7px;margin:0 auto;background:linear-gradient(180deg,#313a47,#090c12);border:1px solid #47515f;border-top:0;border-radius:0 0 4px 4px;box-shadow:0 10px 18px #0009}
+  .race-loader.is-released .start-light-unit .race-light{background:radial-gradient(circle at 35% 30%,#303640 0%,#121720 52%,#06080c 80%);border-color:#394351;box-shadow:inset 0 0 0 3px #080a0f,inset 0 3px 7px #000b}
+  .race-loader.is-released .race-loader-title{color:#00d4ff;text-shadow:0 0 24px #00d4ff55}
+  .race-loader-bar{height:2px;width:min(420px,80vw);margin:0 auto;background:#202630;overflow:hidden}
+  .race-loader-progress{height:100%;width:100%;background:#00d4ff;box-shadow:0 0 12px #00d4ff}
+  .race-loader-status{margin-top:14px;color:#7e8998;font:10px "JetBrains Mono",monospace;letter-spacing:.14em}
+  @media(max-width:480px){.race-loader-inner{width:94vw}.race-loader-title{margin-top:16px}.race-loader-subtitle{margin-bottom:28px}.start-gantry{padding-left:16px;padding-right:16px}.start-gantry:before{left:4px}.start-gantry:after{right:4px}}
+  @media(prefers-reduced-motion:reduce){.race-loader,.race-loader-title,.race-light{transition:none!important}}
   .f1-checkpoint{transition:opacity .48s ease,transform .48s ease,filter .48s ease}
   .f1-checkpoint.is-hidden{opacity:0!important;transform:scale(.68);filter:blur(3px);pointer-events:none}
   .journey-day.is-scroll-focus .journey-day-trigger{background:linear-gradient(90deg,rgba(0,212,255,.09),transparent 72%)}
@@ -1662,8 +1673,19 @@
 <div class="race-loader" id="raceLoader" role="status" aria-live="polite">
   <div class="race-loader-inner">
     <div class="race-loader-brand">SOUTHBOUND 27 / RACE CONTROL</div>
-    <div class="race-loader-title">PREPARING THE GRID</div>
-    <div class="race-lights" aria-hidden="true"><i class="race-light" style="--light:0"></i><i class="race-light" style="--light:1"></i><i class="race-light" style="--light:2"></i><i class="race-light" style="--light:3"></i><i class="race-light" style="--light:4"></i></div>
+    <div class="race-loader-title">GET READY</div>
+    <div class="race-loader-subtitle">START PROCEDURE · 5 RED LIGHTS</div>
+    <div class="start-gantry" aria-label="ชุดไฟปล่อยตัว 5 ดวง">
+      <div class="gantry-beam"></div>
+      <div class="race-lights" aria-hidden="true">
+        <div class="start-light-unit"><i class="race-light"></i></div>
+        <div class="start-light-unit"><i class="race-light"></i></div>
+        <div class="start-light-unit"><i class="race-light"></i></div>
+        <div class="start-light-unit"><i class="race-light"></i></div>
+        <div class="start-light-unit"><i class="race-light"></i></div>
+      </div>
+      <div class="gantry-foot"></div>
+    </div>
     <div class="race-loader-bar"><div class="race-loader-progress"></div></div>
     <div class="race-loader-status" id="raceLoaderStatus">INITIALIZING MAP & ROUTE SYSTEM</div>
   </div>
@@ -3010,12 +3032,12 @@
     raceStartSequenceRunning=true;
     const status=document.getElementById("raceLoaderStatus");
     const title=loader.querySelector(".race-loader-title");
-    const lights=[...loader.querySelectorAll(".race-light")];
+    const lights=[...loader.querySelectorAll(".start-light-unit")];
     if(status)status.textContent="START LIGHTS · WAIT FOR THE SIGNAL";
     if(title)title.textContent="GET READY";
-    // Five red lights illuminate one by one, then all switch off together.
-    lights.forEach((light,index)=>window.setTimeout(()=>light.classList.add("is-on"),420+index*420));
-    const releaseAt=420+lights.length*420+900;
+    // Five gantry lights illuminate one by one, hold, then go dark simultaneously.
+    lights.forEach((unit,index)=>window.setTimeout(()=>unit.classList.add("is-on"),420+index*520));
+    const releaseAt=420+lights.length*520+1100;
     window.setTimeout(()=>{
       loader.classList.add("is-released");
       if(title)title.textContent="LIGHTS OUT · GO!";
