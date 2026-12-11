@@ -1544,12 +1544,13 @@
           <h3 id="locationHelpTitle">เปิดสิทธิ์ตำแหน่งปัจจุบัน</h3>
           <p id="locationHelpMessage">เบราว์เซอร์ยังไม่อนุญาตให้เว็บไซต์เข้าถึงตำแหน่ง</p>
           <ol>
-            <li>กดไอคอนตั้งค่า/รูปกุญแจข้างที่อยู่เว็บไซต์</li>
-            <li>เข้า Permissions หรือสิทธิ์ของเว็บไซต์</li>
-            <li>ตั้งค่า Location เป็น Allow และเปิด Location ของมือถือ</li>
+            <li>เปิดเมนูตั้งค่าเว็บไซต์จากไอคอนข้าง URL</li>
+            <li>เข้า Permissions / Site settings แล้วตั้ง Location เป็น Allow</li>
+            <li>ถ้าเปิดเว็บในแอปอื่น ให้เลือกเปิดด้วย Chrome</li>
             <li>กลับมาหน้านี้แล้วกด “ลองอัปเดตอีกครั้ง”</li>
           </ol>
           <button class="map-pin-action primary" id="locationRetryBtn" type="button">ลองอัปเดตอีกครั้ง</button>
+          <button class="map-pin-action" id="locationManualPinBtn" type="button">เลือกตำแหน่งบนแผนที่แทน</button>
           <button class="map-pin-action" id="locationHelpDone" type="button">ปิด</button>
         </section>
       </div>
@@ -2299,56 +2300,45 @@
     if(modal){modal.classList.remove("open");modal.setAttribute("aria-hidden","true");}
   }
   function locateUser(onSuccess) {
+    // IMPORTANT: call getCurrentPosition synchronously from the user's click.
+    // Awaiting Permissions.query() first can lose the browser's user-activation context
+    // in Android WebView/Chrome and prevent the permission prompt from appearing.
     if (!window.isSecureContext && location.hostname !== "localhost") {
-      showLocationHelp("การระบุตำแหน่งต้องเปิดผ่าน HTTPS กรุณาเปิดลิงก์เว็บไซต์หลัก");
-      setStatus("การระบุตำแหน่งต้องเปิดผ่าน HTTPS", true);
+      showLocationHelp("ต้องเปิดเว็บไซต์ผ่าน HTTPS เพื่อใช้ GPS กรุณาเปิด https://southbound27.vercel.app/");
+      setStatus("GPS ต้องใช้ HTTPS", true);
       return;
     }
     if (!navigator.geolocation) {
-      showLocationHelp("เบราว์เซอร์นี้ไม่รองรับ GPS กรุณาเปิดเว็บด้วย Chrome หรือเบราว์เซอร์ที่รองรับ Location");
-      setStatus("เบราว์เซอร์ไม่รองรับการระบุตำแหน่ง", true);
+      showLocationHelp("เบราว์เซอร์ที่เปิดอยู่นี้ไม่รองรับ GPS กรุณาเปิดเว็บไซต์ด้วย Chrome");
+      setStatus("เบราว์เซอร์ไม่รองรับ GPS", true);
       return;
     }
-    const requestPosition = () => {
-      setStatus("กำลังขอตำแหน่งปัจจุบันจาก GPS...");
-      navigator.geolocation.getCurrentPosition(pos => {
-        const lat=pos.coords.latitude, lon=pos.coords.longitude;
-        if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-          showLocationHelp("GPS ส่งพิกัดที่ไม่ถูกต้อง กรุณาเปิด Location ของมือถือแล้วลองใหม่");
-          setStatus("พิกัด GPS ไม่ถูกต้อง", true);
-          return;
-        }
-        currentPosition = { lat, lon };
-        hideLocationHelp();
-        if (mapInstance && mapReady) {
-          puckMarker?.setLngLat([lon, lat]);
-          try { mapInstance.flyTo({ center: [lon, lat], zoom: 13, pitch: 35, duration: 900 }); } catch (_) {}
-        }
-        setStatus(`อัปเดตตำแหน่งแล้ว · ความแม่นยำ ~${Math.round(pos.coords.accuracy || 0)} ม.`);
-        if (typeof onSuccess === "function") onSuccess(currentPosition);
-      }, err => {
-        const messages = {
-          1: "เว็บไซต์ถูกบล็อก Location แล้ว · ต้องเปลี่ยนสิทธิ์เว็บไซต์เป็น Allow ก่อน จากนั้นกดลองอัปเดตอีกครั้ง",
-          2: "มือถือหรือ GPS ยังหาตำแหน่งไม่พบ · เปิด Location ของมือถือ ปิดโหมดเครื่องบิน และลองอีกครั้ง",
-          3: "GPS ใช้เวลานานเกินไป · ลองอีกครั้งในที่โล่งหรือเปิด Wi‑Fi ช่วยระบุตำแหน่ง"
-        };
-        const message=messages[err?.code] || "ระบุตำแหน่งไม่สำเร็จ · ตรวจสอบ Location ของมือถือและสิทธิ์เว็บไซต์";
-        showLocationHelp(message);
-        setStatus(message, true);
-      }, { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 });
-    };
-    if (navigator.permissions?.query) {
-      navigator.permissions.query({name:"geolocation"}).then(permission => {
-        if (permission.state === "denied") {
-          showLocationHelp("ตอนนี้สิทธิ์ Location ของเว็บไซต์ถูกบล็อกอยู่ เบราว์เซอร์จะไม่แสดงหน้าขออนุญาตซ้ำจนกว่าจะเปลี่ยนเป็น Allow ในการตั้งค่าเว็บไซต์");
-          setStatus("Location ถูกบล็อก · ต้องเปิดสิทธิ์เว็บไซต์ก่อน", true);
-          return;
-        }
-        requestPosition();
-      }).catch(requestPosition);
-    } else {
-      requestPosition();
-    }
+    setStatus("กำลังขอตำแหน่งปัจจุบันจาก GPS...");
+    navigator.geolocation.getCurrentPosition(pos => {
+      const lat=pos.coords.latitude, lon=pos.coords.longitude;
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+        showLocationHelp("GPS ส่งพิกัดไม่ถูกต้อง กรุณาลองใหม่");
+        setStatus("พิกัด GPS ไม่ถูกต้อง", true);
+        return;
+      }
+      currentPosition = { lat, lon };
+      hideLocationHelp();
+      if (mapInstance && mapReady) {
+        puckMarker?.setLngLat([lon, lat]);
+        try { mapInstance.flyTo({ center: [lon, lat], zoom: 13, pitch: 35, duration: 900 }); } catch (_) {}
+      }
+      setStatus(`อัปเดตตำแหน่งแล้ว · ความแม่นยำ ~${Math.round(pos.coords.accuracy || 0)} ม.`);
+      if (typeof onSuccess === "function") onSuccess(currentPosition);
+    }, err => {
+      const messages = {
+        1: "Location ถูกปฏิเสธหรือถูกบล็อกโดยเบราว์เซอร์ · เปลี่ยนสิทธิ์เว็บไซต์เป็น Allow แล้วกดลองอีกครั้ง",
+        2: "มือถือยังระบุตำแหน่งไม่ได้ · เปิด Location ของเครื่องและลองในบริเวณที่รับสัญญาณได้",
+        3: "GPS ใช้เวลานานเกินไป · ลองอีกครั้งโดยเปิด Location และ Wi‑Fi"
+      };
+      const message=messages[err?.code] || `GPS ผิดพลาด (รหัส ${err?.code ?? "ไม่ทราบ"}) · ตรวจสอบสิทธิ์ Location`;
+      showLocationHelp(message);
+      setStatus(message, true);
+    }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 });
   }
 
 
@@ -2586,6 +2576,13 @@
   document.getElementById("simDriveBtn")?.addEventListener("click", toggleSimDrive);
   document.getElementById("locateBtn")?.addEventListener("click", () => locateUser());
   document.getElementById("locationRetryBtn")?.addEventListener("click", () => { hideLocationHelp(); locateUser(); });
+  document.getElementById("locationManualPinBtn")?.addEventListener("click", () => {
+    hideLocationHelp();
+    document.getElementById("mapPinPanel")?.classList.add("open");
+    document.getElementById("pinName").value="ตำแหน่งที่เลือกบนแผนที่";
+    document.getElementById("pinCategory").value="other";
+    setStatus("แตะจุดที่ต้องการบนแผนที่เพื่อเติมพิกัด แล้วกดบันทึก Pin");
+  });
   document.getElementById("locationHelpClose")?.addEventListener("click", hideLocationHelp);
   document.getElementById("locationHelpDone")?.addEventListener("click", hideLocationHelp);
   document.getElementById("locationHelp")?.addEventListener("click", e => { if(e.target.id==="locationHelp") hideLocationHelp(); });
