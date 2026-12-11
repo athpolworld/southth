@@ -1454,6 +1454,52 @@
 .nav-puck .mg-emblem-rotator img{display:block!important;width:31px!important;height:31px!important;object-fit:contain!important}
 .nav-puck .mg-emblem-rotator::after{content:none!important}
 
+  /* ATHPOL TRIP readability + independent collapsible panels */
+  .asc-title{font-size:clamp(20px,2.2vw,26px)!important;line-height:1.28!important}
+  .asc-route{font-size:15px!important;line-height:1.55!important}
+  .asc-kicker{font-size:12px!important;letter-spacing:.08em}
+  .pit-fold-tag{font-size:11px!important}
+  .pit-compact-stay{font-size:14px!important}
+  .pit-compact-sub{font-size:11px!important}
+  .sector-btn{min-height:58px!important}
+  .sector-btn .s-code{font-size:12px!important}
+  .sector-btn .s-city{font-size:14px!important;line-height:1.35!important}
+  .tower-head{min-height:48px;padding:9px 12px;font-size:12px;line-height:1.35;gap:10px;flex-wrap:wrap}
+  .tower-head>span:first-child{font-size:clamp(11px,1.15vw,13px);letter-spacing:.045em}
+  .tower-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:6px 11px;border:1px solid #00d4ff66;border-radius:8px;background:#101a25;color:#eafaff;font:700 12px Anuphan,sans-serif;white-space:nowrap;cursor:pointer}
+  .tower-toggle svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .2s}
+  .tower-toggle[aria-expanded="false"] svg{transform:rotate(180deg)}
+  #timingTowerBody[hidden]{display:none!important}
+  .tower-row{gap:8px;padding:13px 14px;min-height:88px}
+  .tr-lap-meta{font-size:12px}
+  .pit-tag{font-size:10px;padding:3px 8px}
+  .tr-route-title{font-size:15px;line-height:1.4}
+  .tr-detail-lines{font-size:13px;gap:5px}
+  .tr-stay b{font-size:10px}
+  .tr-status-note{font-size:12px;line-height:1.5}
+  .energy-route-head{font-size:12px!important}
+  .energy-route-name b{font-size:15px!important}
+  .energy-route-name small{font-size:12px!important}
+  .energy-route-metrics b{font-size:14px!important}
+  .energy-route-metrics span{font-size:12px!important}
+  .status-chip{font-size:11px}
+  #liveClock{font-size:11px;min-width:176px;justify-content:center;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .active-sector-card.collapsed .asc-collapsible{display:none!important}
+  .active-sector-card.collapsed .pit-fold-frame{margin-top:8px}
+  .active-sector-card .collapse-toggle-btn{min-height:38px;font-size:12px;padding:7px 10px}
+  @media(max-width:920px){
+    .asc-title{font-size:22px!important}
+    .asc-route{font-size:15px!important}
+    .sector-btn .s-city{font-size:14px!important}
+    .tower-head{align-items:flex-start}
+    .tower-head>span:first-child{flex:1 1 100%}
+    .tower-toggle{min-height:40px;font-size:13px}
+    .tower-row{padding:14px 13px;min-height:92px}
+    .tr-route-title{font-size:16px}
+    .tr-detail-lines{font-size:14px}
+    .tr-status-note{font-size:13px}
+    #liveClock{min-width:0;font-size:10px;padding:6px 8px}
+  }
   </style>
 </head>
 <body>
@@ -1517,10 +1563,13 @@
         <article class="active-sector-card" id="activeSectorCard"></article>
 
         <!-- Expanded F1 Timing Tower (Shows Stay & Status Details for Every Day) -->
-        <div class="timing-tower">
+        <div class="timing-tower" id="timingTower">
           <div class="tower-head">
             <span>PIT-WALL TIMING TOWER · FULL 10-DAY TELEMETRY</span>
-            <span>TAP TO FOCUS</span>
+            <button class="tower-toggle" id="toggleTowerBtn" type="button" aria-expanded="true" aria-controls="timingTowerBody">
+              <span id="towerToggleLabel">พับรายการ</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
           </div>
           <div id="timingTowerBody"></div>
         </div>
@@ -1837,6 +1886,7 @@
 
   let activeDay = 1;
   let isSectorCardCollapsed = false;
+  let isTimingTowerCollapsed = false;
   let mapInstance = null;
   let mapReady = false;
   let fullTripCoords = routeStops.map(s => s.coords);
@@ -1903,10 +1953,16 @@
   function updateClock() {
     const el = document.getElementById("liveClock");
     if (!el) return;
+    // Always show actual Thailand time; planned trip dates remain separate static itinerary data.
     const now = new Date();
-    const hh = String(now.getHours()).padStart(2, "0");
-    const mm = String(now.getMinutes()).padStart(2, "0");
-    el.textContent = `20 FEB – 01 MAR · ${hh}:${mm}`;
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Bangkok", day: "2-digit", month: "short",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).formatToParts(now);
+    const get = type => parts.find(p => p.type === type)?.value || "";
+    el.textContent = `BKK ${get("day")} ${get("month").toUpperCase()} · ${get("hour")}:${get("minute")} ICT`;
+    el.setAttribute("aria-label", `เวลาประเทศไทย ${get("day")} ${get("month")} ${get("hour")} นาฬิกา ${get("minute")} นาที`);
+    el.title = "เวลาปัจจุบันประเทศไทย (UTC+7) · ไม่ใช่เวลาออกเดินทาง";
   }
 
   function googleDirectionsUrl(stop) {
@@ -2086,6 +2142,12 @@
       scheduleMapResize();
     });
 
+    const towerBtn=document.getElementById("toggleTowerBtn");
+    if(towerBtn){
+      towerBtn.setAttribute("aria-expanded",String(!isTimingTowerCollapsed));
+      const towerLabel=document.getElementById("towerToggleLabel");
+      if(towerLabel)towerLabel.textContent=isTimingTowerCollapsed?"กางรายการ":"พับรายการ";
+    }
     document.getElementById("compactFocusBtn")?.addEventListener("click", () => selectDay(activeDay, true));
     document.getElementById("focusLegBtn")?.addEventListener("click", () => selectDay(activeDay, true));
   }
@@ -2962,6 +3024,16 @@ document.getElementById("pinCloseIcon")?.addEventListener("click",()=>document.g
 
   document.getElementById("toggleNoteBtn")?.addEventListener("click", () => {
     document.getElementById("disclaimerBox")?.classList.toggle("open");
+  });
+
+  document.getElementById("toggleTowerBtn")?.addEventListener("click",()=>{
+    isTimingTowerCollapsed=!isTimingTowerCollapsed;
+    const body=document.getElementById("timingTowerBody");
+    const btn=document.getElementById("toggleTowerBtn");
+    const label=document.getElementById("towerToggleLabel");
+    if(body)body.hidden=isTimingTowerCollapsed;
+    if(btn)btn.setAttribute("aria-expanded",String(!isTimingTowerCollapsed));
+    if(label)label.textContent=isTimingTowerCollapsed?"กางรายการ":"พับรายการ";
   });
 
   document.getElementById("fullTripBtn")?.addEventListener("click", fitFullTrip);
